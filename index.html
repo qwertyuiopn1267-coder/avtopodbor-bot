@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>АвтоПодбор Эксперт — Telegram Mini App</title>
+  <title>АвтоПодбор Эксперт</title>
   <script src="https://telegram.org"></script>
   <style>
     :root {
@@ -17,12 +17,12 @@
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--bg-app); color: var(--text-main); line-height: 1.45; font-size: 14px; padding-bottom: 24px; overflow-x: hidden; }
     .container { max-width: 480px; margin: 0 auto; padding: 12px; }
-    .header { display: flex; align-items: center; justify-content: space-between; padding: 8px 4px 14px; }
-    .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-    .brand-icon { width: 36px; height: 36px; border-radius: 50%; background: #233547; display: flex; align-items: center; justify-content: center; font-size: 18px; }
-    .brand-title { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; }
-    .bot-badge { background: #2b5278; color: #93c5fd; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; }
-    .quota-badge { background: var(--bg-card); border: 1px solid var(--border-subtle); padding: 6px 11px; border-radius: 10px; font-size: 12px; font-weight: 600; color: #cbd5e1; cursor: pointer; }
+    .header { display: flex; align-items: center; justify-content: space-between; padding: 4px 2px 12px; }
+    .brand { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .brand-icon { width: 32px; height: 32px; border-radius: 50%; background: #233547; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .brand-title { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+    .bot-badge { background: #2b5278; color: #93c5fd; font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 6px; }
+    .quota-badge { background: #2563eb; padding: 6px 12px; border-radius: 14px; font-size: 12px; font-weight: 600; color: #fff; cursor: pointer; }
     .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
     .car-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
     .car-title { font-size: 18px; font-weight: 700; }
@@ -57,7 +57,7 @@
     .btn { background: var(--bg-btn); color: var(--text-main); border: 1px solid var(--border-subtle); border-radius: 20px; padding: 11px 12px; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; }
     .btn:active { background: var(--bg-btn-hover); transform: scale(0.99); }
     .btn-full { width: 100%; margin-top: 8px; }
-    .btn-primary { background: #2563eb; border-color: #3b82f6; }
+    .btn-primary { background: #2563eb; border-color: #3b82f6; color: #fff; }
     .btn-nav-row { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; margin-top: 12px; }
     .mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
     .mini-card { background: var(--bg-card-inner); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 9px; cursor: pointer; }
@@ -98,7 +98,8 @@
     .matrix-name { font-weight: 700; font-size: 13px; }
     .matrix-score { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
     .matrix-desc { font-size: 12px; color: var(--text-muted); }
-    textarea.input-area { width: 100%; min-height: 110px; background: var(--bg-card-inner); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 10px; color: var(--text-main); font-family: inherit; font-size: 13px; margin: 10px 0; resize: vertical; }
+    textarea.input-area { width: 100%; min-height: 100px; background: var(--bg-card-inner); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 10px; color: var(--text-main); font-family: inherit; font-size: 13px; margin: 8px 0; resize: vertical; }
+    .file-drop { display: block; background: var(--bg-card-inner); border: 1px dashed rgba(59, 130, 246, 0.5); border-radius: 12px; padding: 12px; text-align: center; color: #93c5fd; font-size: 13px; font-weight: 600; cursor: pointer; margin: 8px 0; }
     .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #10b981; color: #064e3b; font-weight: 700; padding: 8px 16px; border-radius: 20px; font-size: 13px; display: none; z-index: 999; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
   </style>
 </head>
@@ -109,7 +110,7 @@
         <div class="brand-icon">🚘</div>
         <div class="brand-title">АвтоПодбор Эксперт <span class="bot-badge">бот</span></div>
       </div>
-      <div class="quota-badge" onclick="navigate({ view: 'autoteka' })">Автотека</div>
+      <div class="quota-badge" onclick="navigate({ view: 'new_car' })">+ Новое авто</div>
     </div>
     <div id="app"></div>
   </div>
@@ -135,10 +136,10 @@
         condition: "подъёмник, сверка VIN и резерв на стартовое ТО 25–65 тыс. ₽."
       },
       groups: [
-        { id: "overview", title: "Обзор и вердикт", score: 6.0, color: "yellow", summary_text: "Надёжный атмосферный 1.6 MPI (BSE) с механикой в кузове лифтбек: просторный багажник 560 л, понятная конструкция и недорогое обслуживание. Главный фактор риска — большой пробег 256 357 км и салонный продавец." },
-        { id: "finance", title: "Цена и расходы", score: 5.0, color: "yellow", summary_text: "Цена в середине рынка для рестайлинга A5, но с учётом пробега за 250 тыс. км требуется обязательный резерв 40–65 тыс. ₽ на первое ТО и ревизию узлов." },
-        { id: "tech", title: "Техника и узлы", score: 6.0, color: "yellow", summary_text: "Связка 1.6 BSE + 5-МКПП способна пройти 400+ тыс. км, однако к 256 тыс. км уже требуется ревизия поршневых колец (масложор), сцепления и задней подвески." },
-        { id: "deal", title: "Осмотр и сделка", score: 6.0, color: "yellow", summary_text: "Авто продаёт автосалон-площадка: обязательно проверяйте юридическую чистоту собственника по ПТС, реальность пробега и состояние порогов/арок на подъёмнике." }
+        { id: "overview", title: "Обзор и вердикт", score: 6.0, color: "yellow", summary_text: "Надёжный атмосферный 1.6 MPI (BSE) с механикой в кузове лифтбек: просторный багажник 560 л, понятная конструкция и недорогое обслуживание." },
+        { id: "finance", title: "Цена и расходы", score: 5.0, color: "yellow", summary_text: "Цена в середине рынка для рестайлинга A5, но с учётом пробега за 250 тыс. км требуется резерв 40–65 тыс. ₽ на первое ТО." },
+        { id: "tech", title: "Техника и узлы", score: 6.0, color: "yellow", summary_text: "Связка 1.6 BSE + 5-МКПП способна пройти 400+ тыс. км, однако к 256 тыс. км требуется ревизия колец, сцепления и подвески." },
+        { id: "deal", title: "Осмотр и сделка", score: 6.0, color: "yellow", summary_text: "Авто продаёт автосалон: проверяйте оригинал ПТС, реальность пробега и состояние порогов/арок на подъёмнике." }
       ],
       cards: [
         {
@@ -150,10 +151,10 @@
             { label: "Продавец и город", value: "ЭрСи АвтоТрейд Селект · Москва" },
             { label: "Объём багажника", value: "560 л / 1 420 л" }
           ],
-          simple_words: "Практичный семейный лифтбек с огромным багажником и простой техникой. Хорош как первый автомобиль, если подтвердится честное состояние кузова и мотора.",
-          model_pros: ["Рекордный в C-классе багажник-лифтбек", "Доступность запчастей и аналогов в любом магазине", "Оцинкованный кузов и крепкая подвеска"],
+          simple_words: "Практичный семейный лифтбек с огромным багажником и простой техникой. Хорош как первый автомобиль, если подтвердится состояние кузова и мотора.",
+          model_pros: ["Рекордный в C-классе багажник-лифтбек", "Доступность запчастей и аналогов", "Оцинкованный кузов и крепкая подвеска"],
           model_cons: ["Базовая шумоизоляция колёсных арок", "Скромная динамика разгона на трассе"],
-          instance_pros: ["Честная рабочая комплектация Ambition", "Рестайлинговый кузов 2013 года — финал поколения A5"],
+          instance_pros: ["Честная рабочая комплектация Ambition", "Рестайлинговый кузов 2013 года"],
           instance_cons: ["Эксплуатация в Москве — риск коррозии низа кузова", "Продажа через площадку требует сверки документов"]
         },
         {
@@ -165,8 +166,8 @@
             { label: "Среднегодовой пробег", value: "~19 700 км/год" },
             { label: "Сборка", value: "Калуга (VAG Rus)" }
           ],
-          simple_words: "Возраст 13 лет и пробег за 256 тыс. км означают, что машина прошла основной ресурс многих расходников. Важно убедиться, что ключевые узлы уже обновлялись.",
-          model_pros: ["Удачная геометрия салона и высокий запас над головой", "Качественная антикоррозийная обработка скрытых полостей"],
+          simple_words: "Возраст 13 лет и пробег за 256 тыс. км означают, что машина прошла ресурс многих расходников. Важно убедиться, что ключевые узлы уже обновлялись.",
+          model_pros: ["Удачная геометрия салона и запас над головой", "Антикоррозийная обработка скрытых полостей"],
           model_cons: ["Возрастные резинки дверей протирают краску проёмов"],
           instance_pros: ["Адекватный среднегодовой пробег (~19,7 тыс. км/год)"],
           instance_cons: ["Крупный общий пробег: проверить историю замен ГРМ и сцепления"]
@@ -180,10 +181,10 @@
             { label: "Расход смешанный", value: "7,4 л / 100 км" },
             { label: "Разгон 0–100 км/ч", value: "12,3 сек" }
           ],
-          simple_words: "Самая надёжная и простая связка мотора и коробки в линейке Octavia A5. Едет спокойно без спортивного запаса, зато не боится холодных пусков.",
-          model_pros: ["Чугунный блок цилиндров и 8-клапанная ГБЦ без фазовращателей", "Ременной привод ГРМ — недорогая замена каждые 60–80 тыс. км", "Надёжная 5-ст. механика без двухмассового маховика"],
+          simple_words: "Самая надёжная и простая связка мотора и коробки в линейке Octavia A5. Едет спокойно без запаса, зато не боится холодных пусков.",
+          model_pros: ["Чугунный блок цилиндров и 8-клапанная ГБЦ", "Ременной привод ГРМ (замена раз в 60–80 тыс. км)", "Надёжная 5-ст. механика без двухмассового маховика"],
           model_cons: ["Короткие передачи на трассе (3200 об/мин при 110 км/ч)", "Повышенный расход в пробках (9,5–10,5 л)"],
-          instance_pros: ["Классический 1.6 BSE вместо капризных ранних TSI", "Механика исключает дорогой ремонт робота DSG-7"],
+          instance_pros: ["Классический 1.6 BSE вместо ранних турбо TSI", "Механика исключает ремонт робота DSG-7"],
           instance_cons: ["Требуется эндоскопия и замер компрессии из-за пробега"]
         },
         {
@@ -482,32 +483,6 @@
       navigator.clipboard.writeText(text).then(() => showToast('Скопировано в буфер обмена')).catch(() => showToast('Скопировано!'));
     }
 
-    function renderChatBar() {
-      return `
-        <div style="position:fixed; bottom:0; left:0; right:0; background:#17212b; border-top:1px solid rgba(255,255,255,0.1); padding:8px 12px; z-index:90;">
-          <div style="max-width:480px; margin:0 auto; display:flex; gap:8px; align-items:center;">
-            <input id="chat-input" type="text" placeholder="Ссылка, текст объявления или вопрос..."
-              onkeydown="if(event.key==='Enter') sendChatMessage()"
-              style="flex:1; background:#243447; border:1px solid rgba(255,255,255,0.12); border-radius:20px; padding:10px 14px; color:#f3f6f9; font-size:13px; outline:none;" />
-            <button onclick="sendChatMessage()"
-              style="background:#2563eb; border:none; color:#fff; width:38px; height:38px; border-radius:50%; font-size:16px; cursor:pointer; flex-shrink:0;">➤</button>
-          </div>
-        </div>
-      `;
-    }
-
-    function sendChatMessage() {
-      const input = document.getElementById('chat-input');
-      if (!input) return;
-      const text = input.value.trim();
-      if (!text) return;
-      input.value = '';
-      if (tg && tg.sendData) {
-        try { tg.sendData(JSON.stringify({ action: 'user_message', text: text, car: reportData.car_title })); } catch (e) {}
-      }
-      showToast('Отправлено эксперту: ' + text.slice(0, 28) + (text.length > 28 ? '...' : ''));
-    }
-
     function renderHome() {
       const vb = reportData.verdict_badge;
       const groupBarsHtml = reportData.groups.map(g => `
@@ -555,9 +530,9 @@
           <div class="btn" onclick="navigate({ view: 'legend' })">Индикация</div>
         </div>
         <div class="btn btn-full" onclick="navigate({ view: 'matrix' })">Весь отчёт (20 блоков)</div>
+        <div class="btn btn-full btn-primary" onclick="navigate({ view: 'new_car' })">+ Проверить другой автомобиль</div>
       `;
     }
-
     function renderGroup() {
       const group = reportData.groups.find(g => g.id === state.groupId) || reportData.groups[0];
       const groupCards = reportData.cards.filter(c => c.group_id === group.id);
@@ -714,8 +689,55 @@
       return `<div class="card"><div class="card-h1" style="margin-bottom:10px;">Цветовая индикация</div>${items.map(i => `<div class="facts-box" style="margin-bottom:8px;"><div style="display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:4px;"><span class="dot ${i.col}" style="margin:0;"></span><span style="color:var(--c-${i.col})">${i.title}</span></div><div style="font-size:12.5px;color:var(--text-muted);">${i.desc}</div></div>`).join('')}</div><div class="btn btn-full" onclick="goHome()">На главную</div>`;
     }
 
+    function onFilePick(input, labelId) {
+      const lbl = document.getElementById(labelId);
+      if (lbl && input.files && input.files[0]) {
+        lbl.textContent = '📎 Прикреплён файл: ' + input.files[0].name;
+      }
+    }
+
     function renderAutoteka() {
-      return `<div class="card"><div class="card-h1" style="margin-bottom:6px;">Анализ Автотеки</div><div class="car-sub">Отправьте текст отчёта Автотеки по ${reportData.car_title} для сквозного переанализа.</div><textarea id="autoteka-input" class="input-area" placeholder="Вставьте текст отчёта Автотеки..."></textarea><button class="btn btn-full btn-primary" onclick="runAutotekaReanalysis()">Запустить сквозной переанализ</button><button class="btn btn-full" onclick="fillDemoAutoteka()">Подставить демо-отчёт Автотеки</button></div><div class="btn btn-full" onclick="goHome()">На главную</div>`;
+      return `
+        <div class="card">
+          <div class="card-h1" style="margin-bottom:6px;">Анализ Автотеки</div>
+          <div class="car-sub">Загрузите PDF/скриншот отчёта Автотеки по ${reportData.car_title} или вставьте текст ниже для сквозного переанализа.</div>
+          <label class="file-drop" id="auto-file-lbl">
+            📎 Прикрепить PDF или скриншот Автотеки
+            <input type="file" accept=".pdf,image/*" style="display:none;" onchange="onFilePick(this, 'auto-file-lbl')" />
+          </label>
+          <textarea id="autoteka-input" class="input-area" placeholder="Или вставьте текст отчёта Автотеки сюда..."></textarea>
+          <button class="btn btn-full btn-primary" onclick="runAutotekaReanalysis()">Запустить сквозной переанализ</button>
+          <button class="btn btn-full" onclick="fillDemoAutoteka()">Подставить демо-отчёт Автотеки</button>
+        </div>
+        <div class="btn btn-full" onclick="goHome()">На главную</div>
+      `;
+    }
+
+    function renderNewCar() {
+      return `
+        <div class="card">
+          <div class="card-h1" style="margin-bottom:6px;">Проверить другой автомобиль</div>
+          <div class="car-sub">Вставьте ссылку на объявление (Авито, Авто.ру, Дром), текст описания или прикрепите скриншоты / PDF.</div>
+          <label class="file-drop" id="car-file-lbl">
+            📎 Прикрепить скриншоты объявления или PDF
+            <input type="file" accept=".pdf,image/*" multiple style="display:none;" onchange="onFilePick(this, 'car-file-lbl')" />
+          </label>
+          <textarea id="newcar-input" class="input-area" placeholder="Вставьте ссылку или текст объявления..."></textarea>
+          <button class="btn btn-full btn-primary" onclick="submitNewCar()">Запустить разбор авто</button>
+        </div>
+        <div class="btn btn-full" onclick="goHome()">На главную</div>
+      `;
+    }
+
+    function submitNewCar() {
+      const val = document.getElementById('newcar-input').value.trim();
+      const fileInp = document.querySelector('#car-file-lbl input');
+      if (!val && (!fileInp || !fileInp.files.length)) {
+        showToast('Добавьте ссылку, текст или файл');
+        return;
+      }
+      showToast('Данные приняты в анализ!');
+      goHome();
     }
 
     function fillDemoAutoteka() {
@@ -724,7 +746,8 @@
 
     function runAutotekaReanalysis() {
       const val = document.getElementById('autoteka-input').value.trim();
-      if (!val) { showToast('Вставьте данные отчёта Автотеки'); return; }
+      const fileInp = document.querySelector('#auto-file-lbl input');
+      if (!val && (!fileInp || !fileInp.files.length)) { showToast('Прикрепите файл или вставьте текст'); return; }
       reportData.has_autoteka = true;
       reportData.verdict_badge = { status: "Можно брать с торгом", score: 7.0, color: "green" };
       reportData.summary.risks = "2 косметических ДТП (бампер и крыло), возрастной пробег 256 357 км.";
@@ -740,14 +763,13 @@
 
     function render() {
       const app = document.getElementById('app');
-      let content = '';
-      if (state.view === 'home') content = renderHome();
-      else if (state.view === 'group') content = renderGroup();
-      else if (state.view === 'card') content = renderCard();
-      else if (state.view === 'matrix') content = renderMatrix();
-      else if (state.view === 'legend') content = renderLegend();
-      else if (state.view === 'autoteka') content = renderAutoteka();
-      app.innerHTML = `<div style="padding-bottom:64px;">${content}</div>` + renderChatBar();
+      if (state.view === 'home') app.innerHTML = renderHome();
+      else if (state.view === 'group') app.innerHTML = renderGroup();
+      else if (state.view === 'card') app.innerHTML = renderCard();
+      else if (state.view === 'matrix') app.innerHTML = renderMatrix();
+      else if (state.view === 'legend') app.innerHTML = renderLegend();
+      else if (state.view === 'autoteka') app.innerHTML = renderAutoteka();
+      else if (state.view === 'new_car') app.innerHTML = renderNewCar();
     }
 
     render();
