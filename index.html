@@ -412,6 +412,7 @@
           instance_pros: ["Есть чёткие критерии отсева прямо у капота без лишних трат"],
           instance_cons: ["Салонная продажа часто сопровождается давлением менеджеров — держите холодную голову"]
         },
+
         {
           id: 19, group_id: "deal", type: "checklist", title: "Что смотреть на месте", importance: "Важно", importance_color: "yellow", model_score: null, instance_score: null,
           short_verdict: "Пошаговый чек-лист из 4 пунктов для проверки документов, мотора, КПП и кузова у капота.",
@@ -691,8 +692,8 @@
 
     function onFilePick(input, labelId) {
       const lbl = document.getElementById(labelId);
-      if (lbl && input.files && input.files[0]) {
-        lbl.textContent = '📎 Прикреплён файл: ' + input.files[0].name;
+      if (lbl && input.files && input.files.length) {
+        lbl.textContent = '📎 Выбрано файлов: ' + input.files.length + ' (' + input.files[0].name + ')';
       }
     }
 
@@ -700,66 +701,156 @@
       return `
         <div class="card">
           <div class="card-h1" style="margin-bottom:6px;">Анализ Автотеки</div>
-          <div class="car-sub">Загрузите PDF/скриншот отчёта Автотеки по ${reportData.car_title} или вставьте текст ниже для сквозного переанализа.</div>
+          <div class="car-sub">Загрузите PDF или скриншоты Автотеки по ${reportData.car_title} (или вставьте текст) для сквозного переанализа.</div>
           <label class="file-drop" id="auto-file-lbl">
-            📎 Прикрепить PDF или скриншот Автотеки
-            <input type="file" accept=".pdf,image/*" style="display:none;" onchange="onFilePick(this, 'auto-file-lbl')" />
+            📎 Прикрепить PDF или скриншоты Автотеки
+            <input id="auto-files" type="file" accept=".pdf,image/*" multiple style="display:none;" onchange="onFilePick(this, 'auto-file-lbl')" />
           </label>
           <textarea id="autoteka-input" class="input-area" placeholder="Или вставьте текст отчёта Автотеки сюда..."></textarea>
-          <button class="btn btn-full btn-primary" onclick="runAutotekaReanalysis()">Запустить сквозной переанализ</button>
-          <button class="btn btn-full" onclick="fillDemoAutoteka()">Подставить демо-отчёт Автотеки</button>
+          <button id="btn-auto-run" class="btn btn-full btn-primary" onclick="processAIRequest('autoteka')">Запустить сквозной переанализ</button>
         </div>
         <div class="btn btn-full" onclick="goHome()">На главную</div>
       `;
     }
 
     function renderNewCar() {
+      const savedKey = localStorage.getItem('or_api_key') || '';
+      const savedModel = localStorage.getItem('or_model') || 'google/gemini-2.5-flash';
       return `
         <div class="card">
           <div class="card-h1" style="margin-bottom:6px;">Проверить другой автомобиль</div>
-          <div class="car-sub">Вставьте ссылку на объявление (Авито, Авто.ру, Дром), текст описания или прикрепите скриншоты / PDF.</div>
+          <div class="car-sub">Вставьте текст объявления (или ссылку + текст) и прикрепите скриншоты / PDF.</div>
           <label class="file-drop" id="car-file-lbl">
             📎 Прикрепить скриншоты объявления или PDF
-            <input type="file" accept=".pdf,image/*" multiple style="display:none;" onchange="onFilePick(this, 'car-file-lbl')" />
+            <input id="car-files" type="file" accept=".pdf,image/*" multiple style="display:none;" onchange="onFilePick(this, 'car-file-lbl')" />
           </label>
-          <textarea id="newcar-input" class="input-area" placeholder="Вставьте ссылку или текст объявления..."></textarea>
-          <button class="btn btn-full btn-primary" onclick="submitNewCar()">Запустить разбор авто</button>
+          <textarea id="newcar-input" class="input-area" placeholder="Вставьте описание авто, год, пробег, цену или ссылку..."></textarea>
+          <button id="btn-car-run" class="btn btn-full btn-primary" onclick="processAIRequest('new_car')">Запустить разбор авто</button>
+        </div>
+
+        <div class="card">
+          <div class="box-label">⚙️ Настройки OpenRouter API (хранятся только в вашем телефоне)</div>
+          <input id="or-key-inp" type="password" value="${savedKey}" placeholder="sk-or-v1-..."
+            style="width:100%; background:var(--bg-card-inner); border:1px solid var(--border-subtle); border-radius:10px; padding:10px; color:var(--text-main); font-size:13px; margin-bottom:8px;" />
+          <input id="or-model-inp" type="text" value="${savedModel}" placeholder="google/gemini-2.5-flash"
+            style="width:100%; background:var(--bg-card-inner); border:1px solid var(--border-subtle); border-radius:10px; padding:10px; color:var(--text-main); font-size:13px; margin-bottom:8px;" />
+          <button class="btn btn-full" onclick="saveApiSettings()">💾 Сохранить ключ API</button>
         </div>
         <div class="btn btn-full" onclick="goHome()">На главную</div>
       `;
     }
 
-    function submitNewCar() {
-      const val = document.getElementById('newcar-input').value.trim();
-      const fileInp = document.querySelector('#car-file-lbl input');
-      if (!val && (!fileInp || !fileInp.files.length)) {
-        showToast('Добавьте ссылку, текст или файл');
+    function saveApiSettings() {
+      const k = document.getElementById('or-key-inp').value.trim();
+      const m = document.getElementById('or-model-inp').value.trim() || 'google/gemini-2.5-flash';
+      localStorage.setItem('or_api_key', k);
+      localStorage.setItem('or_model', m);
+      showToast('Настройки API сохранены!');
+    }
+    const SYSTEM_PROMPT_V2 = `Ты — профессиональный автоэксперт-подборщик в РФ с 15-летним стажем. Анализируешь текст объявлений, скриншоты и отчёты Автотеки о продаже авто с пробегом для покупателя (понятно новичку и профи).
+ПРАВИЛА:
+1. Пиши честно, по делу, без воды. Любой тех. термин расшифровывай в скобках простыми словами с последствиями для кошелька.
+2. ЗАЩИТА ОТ ГАЛЛЮЦИНАЦИЙ: Если прислана только «голая» ссылка без текста, фото или Автотеки — запрещено выдумывать пробег, владельцев или ДТП. Оценивай только модель, а для экземпляра ставь null (Нет данных).
+3. НЕЗАВИСИМОСТЬ: Завышенная цена не снижает балл авто (оценивается только в №7 «Цена»). Игнорируй статус «бронь» и плашки агрегаторов («выше/ниже рынка»).
+4. СКВОЗНОЙ ПЕРЕАНАЛИЗ: Если передан предыдущий JSON и новый отчёт Автотеки, объедини данные и пересчитай оценки экземпляра, пробег, юр. чистоту, кузов и вердикт.
+5. ОТВЕТ: Верни СТРОГО валидный JSON-объект без markdown-обёрток (без \`\`\`json).
+СТРУКТУРА JSON:
+{"car_title":"Марка Модель, Год","car_price":"Цена ₽","car_subtitle":"Пробег · Мотор · КПП · Комплектация · Город","has_autoteka":false,"verdict_badge":{"status":"Вердикт","score":6.0,"color":"yellow"},"summary":{"pros":"...","risks":"...","condition":"..."},"groups":[{"id":"overview","title":"Обзор и вердикт","score":6.0,"color":"yellow","summary_text":"..."},{"id":"finance","title":"Цена и расходы","score":5.0,"color":"yellow","summary_text":"..."},{"id":"tech","title":"Техника и узлы","score":6.0,"color":"yellow","summary_text":"..."},{"id":"deal","title":"Осмотр и сделка","score":6.0,"color":"yellow","summary_text":"..."}],"cards":[20 объектов]}
+Цвета color: 1-3="red", 4-6="yellow", 7-8="green", 9="blue", 10="purple", null="gray".
+20 КАРТОЧЕК строго по порядку id 1..20:
+1-6 (group_id:"overview"): 1.Об авто(Базово,blue), 2.Автомобиль(Важно,yellow), 3.Технические данные(Базово,blue), 4.Юр. чистота и ПТС(Критично,red), 5.Плюсы и минусы(Важно,yellow), 6.Итог и рейтинг(Критично,red).
+7-11 (group_id:"finance"): 7.Цена(Критично,red), 8.Стоимость владения(Важно,yellow), 9.Потенциальные вложения(Критично,red), 10.Ликвидность(Важно,yellow), 11.Возможный торг(Важно,yellow).
+12-16 (group_id:"tech"): 12.Двигатель(Критично,red), 13.Коробка передач(Критично,red), 14.Ходовая / Рулевое(Важно,yellow), 15.Кузов и ЛКП(Критично,red), 16.Салон и электрика(Базово,blue).
+17-20 (group_id:"deal"): 17.Пробег(Важно,yellow), 18.Стоп-факторы(Критично,red), 19.Что смотреть на месте(Важно,yellow,type:"checklist",checklist:["1. Документы: ...","2. Мотор: ...","3. КПП: ...","4. Кузов и электрика: ..."],model_score:null,instance_score:null), 20.Сообщение продавцу(Базово,blue,type:"message",message_template:"...",model_score:null,instance_score:null).
+Для обычных карточек (type:"standard") поля: id, group_id, type, title, importance, importance_color, model_score, instance_score, short_verdict, facts:[{label,value}], simple_words, model_pros:[], model_cons:[], instance_pros:[], instance_cons:[].`;
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+    }
+
+    async function processAIRequest(mode) {
+      const apiKey = (localStorage.getItem('or_api_key') || '').trim();
+      const model = (localStorage.getItem('or_model') || 'google/gemini-2.5-flash').trim();
+      if (!apiKey) {
+        showToast('Сначала укажите OpenRouter API ключ в настройках ниже!');
+        if (mode !== 'new_car') navigate({ view: 'new_car' });
         return;
       }
-      showToast('Данные приняты в анализ!');
-      goHome();
+
+      const textEl = document.getElementById(mode === 'autoteka' ? 'autoteka-input' : 'newcar-input');
+      const fileEl = document.getElementById(mode === 'autoteka' ? 'auto-files' : 'car-files');
+      const btnEl = document.getElementById(mode === 'autoteka' ? 'btn-auto-run' : 'btn-car-run');
+      const userText = textEl ? textEl.value.trim() : '';
+      const files = fileEl && fileEl.files ? Array.from(fileEl.files) : [];
+
+      if (!userText && !files.length) { showToast('Добавьте текст, ссылку или файл'); return; }
+
+      const oldBtnText = btnEl.textContent;
+      btnEl.textContent = '⏳ ИИ-эксперт анализирует (10–25 сек)...';
+      btnEl.disabled = true;
+
+      try {
+        let promptText = mode === 'autoteka'
+          ? `Выполни сквозной переанализ автомобиля с учётом нового отчёта Автотеки.\nТекущий отчёт JSON:\n${JSON.stringify(reportData)}\n\nНовые данные Автотеки:\n${userText}`
+          : `Проанализируй объявление о продаже автомобиля с пробегом:\n${userText}`;
+
+        const contentParts = [{ type: 'text', text: promptText }];
+        for (const f of files) {
+          const dataUrl = await fileToBase64(f);
+          if (f.type.startsWith('image/')) {
+            contentParts.push({ type: 'image_url', image_url: { url: dataUrl } });
+          } else {
+            contentParts.push({ type: 'file', file: { filename: f.name, file_data: dataUrl } });
+          }
+        }
+
+        const res = await fetch('https://openrouter.ai', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: model,
+            messages: [
+              { role: 'system', content: SYSTEM_PROMPT_V2 },
+              { role: 'user', content: contentParts }
+            ],
+            temperature: 0.2
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || 'Ошибка API ' + res.status);
+
+        let raw = data.choices[0].message.content.trim();
+        raw = raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+        const parsed = JSON.parse(raw);
+
+        if (!parsed.cards || parsed.cards.length < 20) throw new Error('Неполный ответ от модели');
+        if (mode === 'autoteka') parsed.has_autoteka = true;
+
+        reportData = parsed;
+        try { localStorage.setItem('last_car_report', JSON.stringify(reportData)); } catch (e) {}
+        showToast('Анализ завершён!');
+        goHome();
+      } catch (err) {
+        alert('Ошибка анализа: ' + err.message);
+      } finally {
+        btnEl.textContent = oldBtnText;
+        btnEl.disabled = false;
+      }
     }
 
-    function fillDemoAutoteka() {
-      document.getElementById('autoteka-input').value = "ПТС Оригинал, 3 владельца (физлица). Пробег подтверждён (256 357 км). 2 мелких ДТП (бампер и пр. крыло). Залогов и такси нет.";
-    }
-
-    function runAutotekaReanalysis() {
-      const val = document.getElementById('autoteka-input').value.trim();
-      const fileInp = document.querySelector('#auto-file-lbl input');
-      if (!val && (!fileInp || !fileInp.files.length)) { showToast('Прикрепите файл или вставьте текст'); return; }
-      reportData.has_autoteka = true;
-      reportData.verdict_badge = { status: "Можно брать с торгом", score: 7.0, color: "green" };
-      reportData.summary.risks = "2 косметических ДТП (бампер и крыло), возрастной пробег 256 357 км.";
-      reportData.summary.condition = "проверка толщиномером правого крыла, эндоскопия и торг до 650 тыс. ₽.";
-      reportData.groups[0].score = 7.0; reportData.groups[0].color = "green";
-      const c4 = reportData.cards.find(c => c.id === 4);
-      if (c4) { c4.instance_score = 8; c4.short_verdict = "Автотека проверена: оригинал ПТС, 3 владельца, запретов и такси нет."; c4.facts[1].value = "Проверено (3 вл., без залогов)"; }
-      const c15 = reportData.cards.find(c => c.id === 15);
-      if (c15) { c15.instance_score = 6; c15.facts[2].value = "2 мелких ДТП (бампер, пр. крыло)"; }
-      showToast('Сквозной анализ с Автотекой завершён!');
-      goHome();
-    }
+    try {
+      const cached = localStorage.getItem('last_car_report');
+      if (cached) {
+        const parsedCache = JSON.parse(cached);
+        if (parsedCache && parsedCache.cards && parsedCache.cards.length === 20) reportData = parsedCache;
+      }
+    } catch (e) {}
 
     function render() {
       const app = document.getElementById('app');
