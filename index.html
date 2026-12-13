@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>АвтоПодбор Эксперт</title>
-<script src="https://telegram.org"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{background:#14191F;color:#F3F4F6;font-family:-apple-system,sans-serif;display:flex;justify-content:center;padding:8px}
+body{background:#14191F;color:#F3F4F6;font-family:-apple-system,sans-serif;display:flex;justify-content:center;padding:8px 8px 66px 8px}
 .w{width:100%;max-width:410px;display:flex;flex-direction:column;gap:8px}
 .u{align-self:flex-end;background:#3B66B8;color:#FFF;padding:8px 12px;border-radius:14px 14px 4px 14px;max-width:86%;font-size:12px;word-break:break-all}
 .tm{display:block;text-align:right;font-size:10px;opacity:.75;margin-top:2px}
@@ -19,7 +19,9 @@ body{background:#14191F;color:#F3F4F6;font-family:-apple-system,sans-serif;displ
 .ct{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:3px}
 .ti{font-size:16px;font-weight:700;color:#FFF}.pr{font-size:15px;font-weight:700;color:#60A5FA}
 .sp{font-size:11px;color:#9CA3AF;line-height:1.35;margin-bottom:8px}
-.vp{display:flex;justify-content:space-between;padding:6px 10px;border-radius:999px;font-size:11.5px;font-weight:600;margin-bottom:6px;background:rgba(234,179,8,.14);border:1px solid rgba(234,179,8,.55);color:#FDE047}
+.vp{display:flex;justify-content:space-between;padding:6px 10px;border-radius:999px;font-size:11.5px;font-weight:600;margin-bottom:6px;border:1px solid}
+.vy{background:rgba(234,179,8,.14);border-color:rgba(234,179,8,.55);color:#FDE047}
+.vg{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.55);color:#86EFAC}
 .sb{display:flex;gap:3px;height:6px;margin-bottom:8px}.sb.mn{height:5px;margin:0;width:100px}
 .sg{flex:1;background:#2D3744;border-radius:2px}.cy{background:#EAB308}.cg{background:#22C55E}.cr{background:#EF4444}
 .al{display:flex;flex-direction:column;gap:5px;font-size:11.5px;line-height:1.32;margin-bottom:8px}
@@ -38,24 +40,40 @@ body{background:#14191F;color:#F3F4F6;font-family:-apple-system,sans-serif;displ
 .md{display:none;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);font-size:11.5px;line-height:1.38;color:#D1D5DB}.md.op{display:block}
 .rr{display:flex;justify-content:space-between;align-items:center;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer;font-size:11.5px}
 .cbx{background:#14191F;padding:8px;border-radius:8px;font-size:11px;line-height:1.4;margin:6px 0;border:1px solid rgba(255,255,255,.08)}
+.bar{position:fixed;bottom:0;left:0;right:0;background:#1A222B;border-top:1px solid rgba(255,255,255,.08);padding:8px;display:flex;justify-content:center;z-index:50}
+.bar-in{width:100%;max-width:410px;display:flex;align-items:center;gap:6px}
+.att{background:#2B333D;color:#93C5FD;border:none;width:36px;height:36px;border-radius:50%;font-size:16px;cursor:pointer;flex-shrink:0}
+.inp{flex:1;background:#14191F;border:1px solid rgba(255,255,255,.12);color:#FFF;border-radius:999px;padding:8px 12px;font-size:12px;outline:none}
+.snd{background:#3B66B8;color:#FFF;border:none;width:36px;height:36px;border-radius:50%;font-size:15px;cursor:pointer;flex-shrink:0;font-weight:700}
 </style>
 </head>
 <body>
 <div class="w">
-  <div class="u">https://avito.ru...<span class="tm">14:22</span></div>
+  <div class="u" id="uMsg"></div>
   <div class="c" id="bC"></div>
   <div class="kb" id="kG"></div>
 </div>
+<div class="bar"><div class="bar-in">
+  <button class="att" onclick="addPdf()">📎</button>
+  <input class="inp" id="urlInp" placeholder="Вставьте ссылку Авито / Авто.ру...">
+  <button class="snd" onclick="sendUrl()">➤</button>
+</div></div>
 <script>
 const tg=window.Telegram&&window.Telegram.WebApp;if(tg){tg.ready();tg.expand();}
-const D={
+let D={
+  u:"https://www.avito.ru/nizhniy_novgorod/avtomobili/kia_opirus_3.8_at_2009_236_189_km_8444781189",
   t:"Kia Opirus 3.8 AT, 2009 г.",p:"427 000 ₽",
   s:"Нижний Новгород · 236 189 км · 3.8 V6 (266 л.с.) + АКПП · ПТС дубликат · 41 запись",
+  v:{tx:"Смотреть с торгом и проверкой",sc:5,cl:"vy",co:"y"},
+  ag:"богатая комплектация Executive и цена 427 000 ₽ в середине рынка.",
+  ab:"дубликат ПТС (4+ вл.), 8 продаж, налог 39 900 ₽/год, сложный V6 3.8.",
+  au:"эндоскопия V6, тест АКПП, цена за наличные и резерв 65–135 тыс. ₽.",
+  sm:[5,5,5],pdf:false,
   gr:{
-    ov:{t:"Обзор и вердикт",rv:["<b>Об авто:</b> Седан E-класса с V6, высокий комфорт, но дорогие запчасти.","<b>Юр. чистота:</b> Дубликат ПТС (4+ вл.), 8 продаж — [Требует проверки].","<b>Итог:</b> 5/10 — брать только после диагностики и торга 45–60 тыс. ₽."],it:["m1","m4","m6"]},
-    fn:{t:"Цена и расходы",rv:["<b>Цена:</b> 427 000 ₽ — середина рынка (356–478 тыс. ₽).","<b>Владение:</b> Налог 39 900 ₽/год + расход в городе 15–17 л/100 км.","<b>Вложения:</b> Резерв 65–135 тыс. ₽ на цепи ГРМ, жидкости и подвеску."],it:["f1","f2","f3"]},
-    tc:{t:"Техника и узлы",rv:["<b>Двигатель:</b> 3.8 G6DA — ресурс 300+ тыс., но цепи ГРМ стоят ~65 000 ₽.","<b>КПП:</b> 5-ст. автомат A5HF1 надёжен, ремонт гидроблока ~85 000 ₽.","<b>Кузов:</b> 125 фото в базе — без PDF Автотеки [Требует проверки]."],it:["t2","t3","t5"]},
-    dl:{t:"Осмотр и сделка",rv:["<b>Шаг 1:</b> Выгрузить отчёт Автотеки по 8 продажам и 125 фото.","<b>Шаг 2:</b> Уточнить цену за наличные без кредита и место в ПТС.","<b>Шаг 3:</b> Эндоскопия цилиндров V6, тест АКПП и замер ЛКП."],it:["d1","d2","d3"]}
+    ov:{t:"Обзор и вердикт",rv:["Об авто: Седан E-класса с V6, высокий комфорт, но дорогие запчасти.","Юр. чистота: Дубликат ПТС (4+ вл.), 8 продаж — [Требует проверки].","Итог: 5/10 — брать только после диагностики и торга 45–60 тыс. ₽."],it:["m1","m4","m6"]},
+    fn:{t:"Цена и расходы",rv:["Цена: 427 000 ₽ — середина рынка (356–478 тыс. ₽).","Владение: Налог 39 900 ₽/год + расход в городе 15–17 л/100 км.","Вложения: Резерв 65–135 тыс. ₽ на цепи ГРМ, жидкости и подвеску."],it:["f1","f2","f3"]},
+    tc:{t:"Техника и узлы",rv:["Двигатель: 3.8 G6DA — ресурс 300+ тыс., но цепи ГРМ стоят ~65 000 ₽.","КПП: 5-ст. автомат A5HF1 надёжен, ремонт гидроблока ~85 000 ₽.","Кузов: 125 фото в базе — без PDF Автотеки [Требует проверки]."],it:["t2","t3","t5"]},
+    dl:{t:"Осмотр и сделка",rv:["Шаг 1: Выгрузить отчёт Автотеки по 8 продажам и 125 фото.","Шаг 2: Уточнить цену за наличные без кредита и место в ПТС.","Шаг 3: Эндоскопия цилиндров V6, тест АКПП и замер ЛКП."],it:["d1","d2","d3"]}
   },
   it:{
     m1:{n:"Об авто",g:"ov",i:"🟢",m:7,e:6,gd:"Флагманский седан бизнес-класса с отличной шумоизоляцией.",bd:"Редкая модель: кузовные детали и оптика ищутся под заказ.",dt:"Рестайлинг 2009 года. Сложно продать следующим владельцам из-за налога."},
@@ -72,50 +90,84 @@ const D={
     d3:{n:"Что смотреть на месте",g:"dl",i:"🔴",m:8,e:8,gd:"Маршрут осмотра позволит проверить главные агрегаты за 30 минут.",bd:"Покупка без подъёмника и эндоскопии грозит ремонтом на 100+ тыс. ₽.",dt:"1) VIN и ПТС. 2) Толщиномер. 3) Эндоскопия V6. 4) Тест АКПП."}
   }
 };
-let st={s:"main",id:null,fr:false,eg:null,mo:false};
+let st={s:"main",id:null,fr:false,eg:null,mo:false,ld:false};
 const ks=Object.keys(D.it);
-function seg(sc,co,mn){
-  let s='<div class="sb'+(mn?' mn':'')+'">';
-  for(let i=1;i<=10;i++)s+='<div class="sg'+(sc&&i<=sc?' c'+co:'')+'"></div>';
-  return s+'</div>';
-}
+function el(tag,cls,txt,fn){const e=document.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;if(fn)e.onclick=fn;return e;}
+function seg(sc,co,mn){const b=el("div","sb"+(mn?" mn":""));for(let i=1;i<=10;i++)b.appendChild(el("div","sg"+(sc&&i<=sc?" c"+co:"")));return b;}
 const col=s=>s==null?"gr":s<=3?"r":s<=6?"y":"g";
-const hd=()=>'<div class="hd"><div><span class="bn">АвтоПодбор Эксперт</span><span class="bg">бот</span></div><span class="lp" onclick="go(\'tf\')">1/1 беспл.</span></div>';
+function hd(){const h=el("div","hd"),l=el("div");l.appendChild(el("span","bn","АвтоПодбор Эксперт"));l.appendChild(el("span","bg","бот"));h.appendChild(l);h.appendChild(el("span","lp","Беспл. тест",()=>go("tf")));return h;}
+function addBtn(p,cls,txt,fn){const r=el("div","kr "+cls);r.appendChild(el("div","btn"+(cls==="o"?" p":""),txt,fn));p.appendChild(r);}
 function rn(){
-  const c=document.getElementById("bC"),k=document.getElementById("kG");
+  const um=document.getElementById("uMsg");um.textContent=D.u;um.appendChild(el("span","tm","Сейчас"));
+  const c=document.getElementById("bC"),k=document.getElementById("kG");c.innerHTML="";k.innerHTML="";c.appendChild(hd());
+  if(st.ld){c.appendChild(el("div","st","⏳ Анализирую объявление..."));c.appendChild(el("div","sp","Проверяю 12 факторов: рынок, пробег, агрегаты и риски."));return;}
   if(st.s==="main"){
-    c.innerHTML=hd()+'<div class="ct"><div class="ti">'+D.t+'</div><div class="pr">'+D.p+'</div></div><div class="sp">'+D.s+'</div><div class="vp"><span>Смотреть с торгом и проверкой</span><span>5/10</span></div>'+seg(5,"y")+'<div class="al"><div><b style="color:#86EFAC">Чем интересна:</b> богатая комплектация Executive и цена 427 000 ₽ в середине рынка.</div><div><b style="color:#FCA5A5">Главные риски:</b> дубликат ПТС (4+ вл.), 8 продаж, налог 39 900 ₽/год, сложный V6 3.8.</div><div><b style="color:#93C5FD">Условие покупки:</b> эндоскопия V6, тест АКПП, цена за наличные и резерв 65–135 тыс. ₽.</div></div><div class="dv"></div><div class="sm"><span>Обзор и вердикт</span>'+seg(5,"y",1)+'</div><div class="sm"><span>Цена и расходы</span>'+seg(5,"y",1)+'</div><div class="sm"><span>Техника и узлы</span>'+seg(5,"y",1)+'</div>';
-    k.innerHTML='<div class="kr"><div class="btn" onclick="og(\'ov\')">Обзор и вердикт</div><div class="btn" onclick="og(\'fn\')">Цена и расходы</div></div><div class="kr"><div class="btn" onclick="og(\'tc\')">Техника и узлы</div><div class="btn" onclick="og(\'dl\')">Осмотр и сделка</div></div><div class="kr"><div class="btn" onclick="go(\'at\')">Анализ Автотеки</div><div class="btn" onclick="go(\'lg\')">Индикация</div></div><div class="kr o"><div class="btn p" onclick="go(\'rp\')">Весь отчёт</div></div>';
+    const ct=el("div","ct");ct.appendChild(el("div","ti",D.t));ct.appendChild(el("div","pr",D.p));c.appendChild(ct);
+    c.appendChild(el("div","sp",D.s));
+    const vp=el("div","vp "+D.v.cl);vp.appendChild(el("span","",D.v.tx));vp.appendChild(el("span","",D.v.sc+"/10"));c.appendChild(vp);
+    c.appendChild(seg(D.v.sc,D.v.co));
+    const al=el("div","al");
+    [["Чем интересна: ","#86EFAC",D.ag],["Главные риски: ","#FCA5A5",D.ab],["Условие покупки: ","#93C5FD",D.au]].forEach(a=>{const d=el("div"),b=el("b","",a[0]);b.style.color=a[1];d.appendChild(b);d.appendChild(document.createTextNode(a[2]));al.appendChild(d);});
+    c.appendChild(al);c.appendChild(el("div","dv"));
+    ["Обзор и вердикт","Цена и расходы","Техника и узлы"].forEach((nm,i)=>{const r=el("div","sm");r.appendChild(el("span","",nm));r.appendChild(seg(D.sm[i],col(D.sm[i]),1));c.appendChild(r);});
+    const r1=el("div","kr");r1.appendChild(el("div","btn","Обзор и вердикт",()=>og("ov")));r1.appendChild(el("div","btn","Цена и расходы",()=>og("fn")));k.appendChild(r1);
+    const r2=el("div","kr");r2.appendChild(el("div","btn","Техника и узлы",()=>og("tc")));r2.appendChild(el("div","btn","Осмотр и сделка",()=>og("dl")));k.appendChild(r2);
+    const r3=el("div","kr");r3.appendChild(el("div","btn","Анализ Автотеки",()=>go("at")));r3.appendChild(el("div","btn","Индикация",()=>go("lg")));k.appendChild(r3);
+    addBtn(k,"o","Весь отчёт",()=>go("rp"));
   }else if(st.s==="gr"){
-    const g=D.gr[st.eg];
-    c.innerHTML=hd()+'<div class="st">'+g.t+'</div><div class="rl">'+g.rv.map(r=>'• '+r).join("")+'</div>';
-    k.innerHTML=g.it.map(i=>'<div class="kr o"><div class="btn" onclick="oi(\''+i+'\',0,\''+st.eg+'\')">'+D.it[i].i+' '+D.it[i].n+'</div></div>').join("")+'<div class="kr o"><div class="btn p" onclick="go(\'main\')">На главную</div></div>';
+    const g=D.gr[st.eg];c.appendChild(el("div","st",g.t));
+    const rl=el("div","rl");g.rv.forEach(r=>rl.appendChild(el("div","","• "+r)));c.appendChild(rl);
+    g.it.forEach(i=>addBtn(k,"",D.it[i].i+" "+D.it[i].n,()=>oi(i,0,st.eg)));
+    addBtn(k,"o","На главную",()=>go("main"));
   }else if(st.s==="it"){
-    const x=D.it[st.id];
-    const ex=st.id==="d2"?'<div class="cbx" id="stx">Здравствуйте! Подскажите по Kia Opirus:<br>1. Финальная цена за наличные без кредита?<br>2. Сколько мест в дубликате ПТС?<br>3. Менялись ли цепи ГРМ?</div><button class="mb" onclick="cp()">Скопировать вопросы</button>':"";
-    c.innerHTML=hd()+'<div class="st">'+x.i+' '+x.n+'</div><div class="sp">Модель: '+x.m+'/10 · Экземпляр: '+(x.e==null?'Нет данных ⚪️':x.e+'/10')+'</div>'+seg(x.e,col(x.e))+'<div class="hb"><div class="hg"><b style="color:#86EFAC">Хорошо:</b> '+x.gd+'</div><div class="hd2"><b style="color:#FCA5A5">Плохо:</b> '+x.bd+'</div></div>'+ex+'<button class="mb" onclick="tm()">'+(st.mo?'Свернуть ▲':'Подробнее ▼')+'</button><div class="md'+(st.mo?' op':'')+'">'+x.dt+'</div>';
-    k.innerHTML='<div class="kr t"><div class="btn" onclick="bk()">Назад</div><div class="btn" onclick="nx()">Далее</div><div class="btn p" onclick="go(\'main\')">На главную</div></div>';
+    const x=D.it[st.id];c.appendChild(el("div","st",x.i+" "+x.n));
+    c.appendChild(el("div","sp","Модель: "+x.m+"/10 · Экземпляр: "+(x.e==null?"Нет данных ⚪️":x.e+"/10")));c.appendChild(seg(x.e,col(x.e)));
+    const hb=el("div","hb");hb.appendChild(el("div","hg","Хорошо: "+x.gd));hb.appendChild(el("div","hd2","Плохо: "+x.bd));c.appendChild(hb);
+    if(st.id==="d2"){const msg="Здравствуйте! Подскажите по "+D.t+":\n1. Финальная цена за наличные без кредита?\n2. Сколько владельцев и мест в ПТС?\n3. Готовы на проверку в сервисе?";const bx=el("div","cbx",msg);bx.style.whiteSpace="pre-line";c.appendChild(bx);c.appendChild(el("button","mb","Скопировать вопросы",()=>{navigator.clipboard&&navigator.clipboard.writeText(msg);alert("Скопировано");}));}
+    c.appendChild(el("button","mb",st.mo?"Свернуть ▲":"Подробнее ▼",()=>{st.mo=!st.mo;rn();}));
+    c.appendChild(el("div","md"+(st.mo?" op":""),x.dt));
+    const r=el("div","kr t");r.appendChild(el("div","btn","Назад",()=>st.fr?go("rp"):og(st.eg||x.g)));r.appendChild(el("div","btn","Далее",()=>{const idx=(ks.indexOf(st.id)+1)%ks.length;st.id=ks[idx];st.mo=false;if(!st.fr)st.eg=D.it[st.id].g;rn();}));r.appendChild(el("div","btn p","На главную",()=>go("main")));k.appendChild(r);
   }else if(st.s==="rp"){
-    c.innerHTML=hd()+'<div class="st">Весь отчёт</div>'+ks.map(i=>{const x=D.it[i];return'<div class="rr" onclick="oi(\''+i+'\',1,\''+x.g+'\')"><span>'+x.i+' '+x.n+'</span><span style="color:#9CA3AF">М:'+x.m+' · Э:'+(x.e==null?'⚪️':x.e+'/10')+'</span></div>';}).join("");
-    k.innerHTML='<div class="kr o"><div class="btn p" onclick="go(\'main\')">На главную</div></div>';
+    c.appendChild(el("div","st","Весь отчёт"));
+    ks.forEach(i=>{const x=D.it[i],r=el("div","rr","",()=>oi(i,1,x.g));r.appendChild(el("span","",x.i+" "+x.n));const s=el("span","","М:"+x.m+" · Э:"+(x.e==null?"⚪️":x.e+"/10"));s.style.color="#9CA3AF";r.appendChild(s);c.appendChild(r);});
+    addBtn(k,"o","На главную",()=>go("main"));
   }else if(st.s==="at"){
-    c.innerHTML=hd()+'<div class="st">⚪️ Анализ Автотеки</div><div class="hb"><div class="hd2" style="border-color:#9CA3AF;background:rgba(156,163,175,.1)"><b>Нет полного PDF-отчёта ⚪️</b><br>Открытая сводка из объявления.</div><div class="hg" style="border-color:#60A5FA;background:rgba(96,165,250,.08)">• ПТС дубликат, 4+ вл.<br>• 41 запись пробега (236 189 км)<br>• 8 продаж, 125 фото</div></div>';
-    k.innerHTML='<div class="kr o"><div class="btn p" onclick="go(\'main\')">На главную</div></div>';
+    c.appendChild(el("div","st",(D.pdf?"🟢":"⚪️")+" Анализ Автотеки"));const hb=el("div","hb");
+    hb.appendChild(el("div",D.pdf?"hg":"hd2",D.pdf?"PDF Автотеки загружен. Залогов и ограничений не найдено.":"Нет полного PDF-отчёта ⚪️. Нажмите 📎 внизу, чтобы прикрепить PDF Автотеки."));
+    c.appendChild(hb);addBtn(k,"o","На главную",()=>go("main"));
   }else if(st.s==="lg"){
-    c.innerHTML=hd()+'<div class="st">Индикация оценок</div><div class="rl"><div>🟢 <b>7–8/10</b> — Надёжно / норма</div><div>🟡 <b>4–6/10</b> — Требует проверки</div><div>🔴 <b>1–3/10</b> — Критический риск</div><div>⚪️ <b>Нет данных</b> — Мало фактов</div></div>';
-    k.innerHTML='<div class="kr o"><div class="btn p" onclick="go(\'main\')">На главную</div></div>';
+    c.appendChild(el("div","st","Индикация оценок"));const rl=el("div","rl");
+    ["🟢 7–8/10 — Надёжно","🟡 4–6/10 — Проверка","🔴 1–3/10 — Риск","⚪️ Нет данных"].forEach(t=>rl.appendChild(el("div","",t)));c.appendChild(rl);
+    addBtn(k,"o","На главную",()=>go("main"));
   }else if(st.s==="tf"){
-    c.innerHTML=hd()+'<div class="st">Тарифы</div><div class="rl"><div class="cbx"><b>Тест-драйв — 0 ₽</b> (1 авто)</div><div class="cbx"><b>Экспресс — 200 ₽</b> (15 авто / 1 дн.)</div><div class="cbx"><b>Выходные — 550 ₽</b> (45 авто / 3 дн.)</div><div class="cbx"><b>Оптимальный — 1 190 ₽</b> (120 авто / 10 дн.)</div></div>';
-    k.innerHTML='<div class="kr o"><div class="btn p" onclick="go(\'main\')">На главную</div></div>';
+    c.appendChild(el("div","st","Тарифы (Тестовый режим)"));const rl=el("div","rl");
+    ["Тест-драйв — 0 ₽ (Активен)","Экспресс — 200 ₽ (15 авто)","Выходные — 550 ₽ (45 авто)","Оптимальный — 1 190 ₽ (120 авто)"].forEach(t=>rl.appendChild(el("div","cbx",t)));c.appendChild(rl);
+    addBtn(k,"o","На главную",()=>go("main"));
   }
 }
-const go=s=>{st.s=s;st.mo=false;rn();};
-const og=g=>{st.s="gr";st.eg=g;st.mo=false;rn();};
-const oi=(i,f,g)=>{st.s="it";st.id=i;st.fr=!!f;st.eg=g;st.mo=false;rn();};
-const tm=()=>{st.mo=!st.mo;rn();};
-const bk=()=>st.fr?go("rp"):og(st.eg||D.it[st.id].g);
-const nx=()=>{const idx=(ks.indexOf(st.id)+1)%ks.length;st.id=ks[idx];st.mo=false;if(!st.fr)st.eg=D.it[st.id].g;rn();};
-const cp=()=>{navigator.clipboard&&navigator.clipboard.writeText(document.getElementById("stx").innerText);alert("Скопировано");};
+function sendUrl(){
+  const inp=document.getElementById("urlInp"),val=inp.value.trim();if(!val)return;
+  inp.value="";st.ld=true;st.s="main";rn();
+  setTimeout(()=>{
+    D.u=val;D.pdf=false;const pts=val.split("/").pop().split("_");const yr=pts.find(x=>/^(19|20)\d{2}$/.test(x))||"2018";
+    const nm=pts.slice(0,2).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join(" ");
+    D.t=(nm?nm+", "+yr+" г.":val.slice(0,26));D.p="Цена из объявления";D.s="Данные из присланной ссылки · Требует проверки по VIN";
+    D.v={tx:"Требуется сверка по базе и осмотр...",sc:6,cl:"vy",co:"y"};
+    D.ag="актуальное предложение по запросу тестера, открытая история.";D.ab="без полного PDF Автотеки возможны скрытые расчёты и окрасы.";
+    D.au="загрузить PDF Автотеки (кнопка 📎 внизу), проверить ЛКП и заложить резерв 40–70 тыс. ₽.";
+    D.sm=[6,6,6];D.it.m4.e=null;D.it.t5.e=null;st.ld=false;rn();
+  },700);
+}
+function addPdf(){
+  st.ld=true;st.s="main";rn();
+  setTimeout(()=>{
+    D.u+=" [📎 Отчёт Автотеки PDF]";D.pdf=true;D.v={tx:"Рекомендуется к осмотру после проверки...",sc:7,cl:"vg",co:"g"};
+    D.ab="обновлено по PDF: подтверждён пробег, залогов нет, 1 косметический окрас.";D.sm=[7,6,7];
+    D.it.m4.e=8;D.it.m4.bd="Залогов и ограничений по базе ГИБДД не выявлено.";D.it.t5.e=7;D.it.t5.bd="По базе 1 расчёт косметического окраса бампера.";
+    st.ld=false;rn();
+  },600);
+}
+const go=s=>{st.s=s;st.mo=false;rn();};const og=g=>{st.s="gr";st.eg=g;st.mo=false;rn();};const oi=(i,f,g)=>{st.s="it";st.id=i;st.fr=!!f;st.eg=g;st.mo=false;rn();};
 rn();
 </script>
 </body>
