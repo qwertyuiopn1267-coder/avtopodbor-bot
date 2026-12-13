@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>АвтоПодбор Эксперт</title>
+<script src="https://telegram.org"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background-color: #14191F;
+    color: #F3F4F6;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 8px;
+  }
+  .chat-wrap {
+    width: 100%;
+    max-width: 410px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  /* Пузырь пользователя */
+  .user-msg {
+    align-self: flex-end;
+    background: #3B66B8;
+    color: #FFFFFF;
+    padding: 8px 12px;
+    border-radius: 14px 14px 4px 14px;
+    max-width: 86%;
+    font-size: 12px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    word-break: break-all;
+  }
+  .user-msg a { color: #FFFFFF; text-decoration: underline; }
+  .msg-time { display: block; text-align: right; font-size: 10px; opacity: 0.75; margin-top: 2px; }
+
+  /* Пузырь бота */
+  .bot-card {
+    background: #1E262F;
+    border-radius: 16px 16px 16px 6px;
+    padding: 10px 12px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .bot-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .bot-title-wrap { display: flex; align-items: center; gap: 6px; }
+  .bot-name { color: #60A5FA; font-weight: 700; font-size: 13px; }
+  .bot-badge {
+    background: #2B3644;
+    color: #93C5FD;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .bot-meta { display: flex; align-items: center; gap: 6px; }
+  .limit-pill {
+    background: rgba(59, 130, 246, 0.16);
+    color: #60A5FA;
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .head-time { font-size: 10px; color: #6B7280; }
+
+  /* Заголовок авто и ТТХ */
+  .car-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 3px; }
+  .car-title { font-size: 16px; font-weight: 700; color: #FFFFFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .car-price { font-size: 15px; font-weight: 700; color: #60A5FA; white-space: nowrap; }
+  .car-specs { font-size: 11px; color: #9CA3AF; line-height: 1.35; margin-bottom: 8px; }
+
+  /* Капсула вердикта */
+  .verdict-pill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    border: 1px solid;
+  }
+  .v-yellow { background: rgba(234, 179, 8, 0.14); border-color: rgba(234, 179, 8, 0.55); color: #FDE047; }
+  .v-green  { background: rgba(34, 197, 94, 0.14); border-color: rgba(34, 197, 94, 0.55); color: #86EFAC; }
+  .v-red    { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.55); color: #FCA5A5; }
+
+  /* 10-сегментная шкала */
+  .seg-bar { display: flex; gap: 3px; height: 6px; margin-bottom: 8px; }
+  .seg-bar.mini { height: 5px; margin-bottom: 0; width: 110px; }
+  .seg { flex: 1; background: #2D3744; border-radius: 2px; }
+  .seg.c-red    { background: #EF4444; }
+  .seg.c-yellow { background: #EAB308; }
+  .seg.c-green  { background: #22C55E; }
+  .seg.c-blue   { background: #3B82F6; }
+  .seg.c-purple { background: #A855F7; }
+
+  /* 3 цветовых акцента */
+  .accent-list { display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; line-height: 1.32; margin-bottom: 8px; }
+  .acc-green { color: #86EFAC; font-weight: 700; }
+  .acc-red   { color: #FCA5A5; font-weight: 700; }
+  .acc-blue  { color: #93C5FD; font-weight: 700; }
+  .acc-text  { color: #E5E7EB; font-weight: 400; }
+
+  .divider { height: 1px; background: rgba(255,255,255,0.08); margin: 7px 0; }
+
+  /* Сводные строки рейтинга на главном */
+  .summary-rows { display: flex; flex-direction: column; gap: 6px; }
+  .sum-row { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: #D1D5DB; }
+
+  /* Пилюльные кнопки Telegram */
+  .kb-grid { display: flex; flex-direction: column; gap: 5px; margin-top: 2px; }
+  .kb-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .kb-row.one { grid-template-columns: 1fr; }
+  .kb-row.three { grid-template-columns: 1fr 1fr 1fr; }
+  .tg-btn {
+    background: #2B333D;
+    color: #F3F4F6;
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 999px;
+    padding: 8px 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tg-btn:active { background: #374151; transform: scale(0.99); }
+  .tg-btn.primary { background: #2B4C7E; border-color: rgba(96, 165, 250, 0.35); color: #DBEAFE; }
+
+  /* Внутренние экраны (Уровень 2, 3, 4) */
+  .sec-title { font-size: 15px; font-weight: 700; color: #FFFFFF; margin-bottom: 6px; }
+  .review-list { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: #D1D5DB; line-height: 1.32; margin-bottom: 8px; }
+  .review-item b { color: #93C5FD; }
+
+  /* Компактные двойные индикаторы (-25%) */
+  .dual-card {
+    background: #171E26;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px;
+    padding: 5px 8px;
+    margin-bottom: 6px;
+  }
+  .dual-name { text-align: center; font-size: 11px; font-weight: 700; color: #E5E7EB; margin-bottom: 4px; }
+  .dual-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .dual-col-head { display: flex; justify-content: space-between; font-size: 10px; color: #9CA3AF; margin-bottom: 3px; }
+  .dual-col .seg-bar { height: 4px; margin-bottom: 0; }
+
+  /* Карточка подблока Уровень 3 + Аккордеон Уровень 4 */
+  .item-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #9CA3AF; margin-bottom: 6px; }
+  .hp-box { display: flex; flex-direction: column; gap: 6px; font-size: 12px; line-height: 1.38; margin: 8px 0; }
+  .hp-good { background: rgba(34, 197, 94, 0.09); border-left: 3px solid #22C55E; padding: 6px 8px; border-radius: 6px; }
+  .hp-bad  { background: rgba(239, 68, 68, 0.09); border-left: 3px solid #EF4444; padding: 6px 8px; border-radius: 6px; }
+  .more-btn {
+    width: 100%;
+    background: #252F3B;
+    color: #93C5FD;
+    border: 1px dashed rgba(96, 165, 250, 0.4);
+    border-radius: 999px;
+    padding: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 4px;
+  }
+  .more-body {
+    display: none;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    font-size: 11.5px;
+    line-height: 1.38;
+    color: #D1D5DB;
+  }
+  .more-body.open { display: block; }
+  .more-block { margin-bottom: 6px; }
+  .more-block h4 { font-size: 11.5px; color: #60A5FA; margin-bottom: 2px; }
+
+  /* Таблица Весь отчёт */
+  .report-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 6px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    cursor: pointer;
+    font-size: 11.5px;
+  }
+  .report-row:active { background: rgba(255,255,255,0.04); }
+  .rep-left { display: flex; align-items: center; gap: 6px; color: #F3F4F6; }
+  .rep-right { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: #9CA3AF; }
+  .rep-right .seg-bar.mini { width: 54px; height: 4px; }
+  .copy-box { background: #14191F; padding: 8px; border-radius: 8px; font-size: 11px; color: #E5E7EB; line-height: 1.4; margin: 6px 0; border: 1px solid rgba(255,255,255,0.08); }
+</style>
+</head>
+<body>
+<div class="chat-wrap">
+  <div class="user-msg">
+    <a href="#" onclick="return false;" id="userUrl">https://avito.ru</a>
+    <span class="msg-time">14:22</span>
+  </div>
+  <div class="bot-card" id="botCard"></div>
+  <div class="kb-grid" id="kbGrid"></div>
+</div>
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+const DATA = {
+  url: "https://avito.ru",
+  title: "Kia Opirus 3.8 AT, 2009 г.",
+  price: "427 000 ₽",
+  specs: "Нижний Новгород · 236 189 км · 3.8 V6 (266 л.с.) + АКПП · ПТС дубликат (4+ вл.) · 41 запись Автотеки",
+  verdict: { text: "Смотреть только с торгом и проверкой...", score: 5, cls: "v-yellow", color: "yellow" },
+  accents: {
+    good: "богатая комплектация Executive (многозонный климат, кожа) и цена 427 000 ₽ в середине рынка (356,5–477,8 тыс. ₽).",
+    bad: "дубликат ПТС (4+ вл.), 8 продаж на Авито, налог 39 900 ₽/год (266 л.с.), сложный V6 3.8 и площадка с кредитными наценками.",
+    buy: "эндоскопия V6 и тест АКПП-5 на горячую, проверка цены за наличные без услуг ДЦ и резерв 65–135 тыс. ₽ на стартовое ТО."
+  },
+  summary: [
+    { name: "Обзор и вердикт", score: 5, color: "yellow" },
+    { name: "Цена и расходы", score: 5, color: "yellow" },
+    { name: "Техника и узлы", score: 5, color: "yellow" }
+  ],
+  groups: {
+    overview: {
+      title: "Обзор и вердикт",
+      reviews: [
+        "<b>Об авто:</b> Седан E-класса с V6, комфорт высокий, но дорогие запчасти.",
+        "<b>Автомобиль:</b> 2009 г., Executive, 236 тыс. км, продажа от автоплощадки.",
+        "<b>Тех. данные:</b> 3.8 л (266 л.с.), классический 5-АКПП, передний привод.",
+        "<b>Юр. чистота:</b> Дубликат ПТС (4+ вл.), 8 продаж — [Требует проверки].",
+        "<b>Плюсы и минусы:</b> Цена в рынке, но огромный налог и сложный мотор.",
+        "<b>Итог:</b> 5/10 — брать только после диагностики и торга 45–60 тыс. ₽."
+      ],
+      items: ["about_model", "car_instance", "tech_specs", "legal", "pros_cons", "verdict_item"]
+    },
+    finance: {
+      title: "Цена и расходы",
+      reviews: [
+        "<b>Цена:</b> 427 000 ₽ — ровно середина рынка (356–478 тыс. ₽).",
+        "<b>Владение:</b> Налог 39 900 ₽/год + расход в городе 15–17 л/100 км.",
+        "<b>Вложения:</b> Резерв 65–135 тыс. ₽ на цепи ГРМ, жидкости и подвеску.",
+        "<b>Ликвидность:</b> Низкая — продать 266 л.с. с дубликатом ПТС сложно.",
+        "<b>Условия ДЦ:</b> Площадка навязывает кредит — уточнить цену за наличные."
+      ],
+      items: ["price_item", "ownership", "investments", "liquidity", "dealer_terms"]
+    },
+    tech: {
+      title: "Техника и узлы",
+      reviews: [
+        "<b>Пробег:</b> 236 189 км, 41 запись в базе — нужно сверять шаг пробега.",
+        "<b>Двигатель:</b> 3.8 G6DA — ресурс 300+ тыс., но цепи ГРМ стоят ~65 000 ₽.",
+        "<b>КПП:</b> 5-ст. автомат A5HF1 надёжен, ремонт гидроблока ~85 000 ₽.",
+        "<b>Ходовая:</b> Мягкая многорычажка, переборка обходится в 35–55 тыс. ₽.",
+        "<b>Кузов и ЛКП:</b> 125 фото в базе — без PDF Автотеки [Требует проверки].",
+        "<b>Салон и электрика:</b> Богатый Executive, проверять климат и сервоприводы."
+      ],
+      items: ["mileage", "engine", "gearbox", "chassis", "body", "interior"]
+    },
+    deal: {
+      title: "Осмотр и сделка",
+      reviews: [
+        "<b>Шаг 1 (Автотека):</b> Выгрузить отчёт по 8 продажам и 125 фото до поездки.",
+        "<b>Шаг 2 (Чат):</b> Уточнить цену за наличные без кредита и место в ПТС.",
+        "<b>Шаг 3 (Осмотр):</b> Эндоскопия цилиндров V6, тест АКПП и замер ЛКП.",
+        "<b>Шаг 4 (Торг):</b> Обоснованный дисконт 45–60 тыс. ₽ на налог и цепи ГРМ."
+      ],
+      items: ["bargain", "message_seller", "checklist", "stop_factors", "dealer_terms"]
+    }
+  },
+  items: {
+    about_model: { name: "Об авто", group: "overview", imp: "🟢", m: 7, e: 6, good: "Флагманский седан бизнес-класса с отличной шумоизоляцией и плавностью хода.", bad: "Редкая модель на вторичке: кузовные детали и оптика стоят дорого и ищутся под заказ.", mDet: ["Простор как в S-классе за бюджет Лады.", "Дефицит оригинальных фар и бамперов."], eDet: ["Рестайлинг 2009 года с доработанной подвеской.", "Сложно продать следующим владельцам."] },
+    car_instance: { name: "Автомобиль", group: "overview", imp: "🟡", m: 7, e: 5, good: "Богатая комплектация Executive, чёрный цвет и заявленная предпродажная подготовка.", bad: "Продаёт автосалон-площадка, в истории 8 размещений на Авито и 125 архивных фото.", mDet: ["Хорошая антикоррозийная стойкость в южных регионах.", "Высокая чувствительность к качеству обслуживания."], eDet: ["Косвенные признаки перепродаж на площадках.", "Требует полной независимой диагностики."] },
+    tech_specs: { name: "Технические данные", group: "overview", imp: "🟢", m: 7, e: 7, good: "Мощный атмосферный V6 3.8 (266 л.с.) в паре с классическим гидроавтоматом.", bad: "Свыше 250 л.с. — максимальная ставка транспортного налога и повышенный расход топлива.", mDet: ["Отличная тяга на трассе без турбоям.", "Высокий расход бензина АИ-95 в пробках (16+ л)."], eDet: ["Связка агрегатов штатная, без свапов.", "Проверить фактическую динамику и отсутствие ошибок."] },
+    legal: { name: "Юр. чистота", group: "overview", imp: "🔴", m: 8, e: null, good: "В объявлении заявлено отсутствие обременений и полный комплект ключей.", bad: "[Недостаточно данных / Требует проверки] Дубликат ПТС, 4+ владельцев и 8 продаж в базе.", mDet: ["Номер кузова на моторном щите читается хорошо.", "Риск дубликатов из-за частой смены собственников."], eDet: ["Сверить VIN в ПТС, под стеклом и в блоке ЭБУ.", "Проверить свободные поля в дубликате ПТС."] },
+    pros_cons: { name: "Плюсы и минусы", group: "overview", imp: "🟡", m: 7, e: 5, good: "Максимум комфорта и опций за 427 тыс. ₽ при адекватной стартовой цене.", bad: "Высокая стоимость владения: налог 39 900 ₽/год и дорогой ремонт V6.", mDet: ["Богатое оснащение уже в базовых версиях.", "Дорогие оригинальные расходники по мотору."], eDet: ["Цена соответствует середине рынка.", "Много владельцев и продаж снижают привлекательность."] },
+    verdict_item: { name: "Итог и рейтинг", group: "overview", imp: "🟡", m: 7, e: 5, good: "Вариант интересен как комфортный авто при условии живого мотора и АКПП.", bad: "Без проверки цепей ГРМ и отчёта Автотеки покупка несёт высокие финансовые риски.", mDet: ["Надёжный при должном уходе бизнес-седан.", "Не подходит на роль бюджетной первой машины."], eDet: ["Итоговая оценка 5/10 — смотреть только с торгом.", "Закладывать резерв от 65 000 ₽ сразу после покупки."] },
+    price_item: { name: "Цена", group: "finance", imp: "🟡", m: 7, e: 7, good: "427 000 ₽ — честная рыночная цена в рамках вилки 356 500 – 477 800 ₽.", bad: "Автосалон может указывать цену с учётом кредитных скидок и трейд-ина.", mDet: ["Низкий порог входа в E-класс.", "Сильное падение цены с возрастом."], eDet: ["На 50 тыс. ₽ дешевле верха рынка.", "Уточнить конечную цену при оплате наличными."] },
+    ownership: { name: "Стоимость владения", group: "finance", imp: "🔴", m: 4, e: 4, good: "ОСАГО и базовые фильтры стоят недорого на уровне корейских аналогов.", bad: "Транспортный налог ~39 900 ₽/год (266 л.с.) + затраты на бензин ~15–20 тыс. ₽/мес.", mDet: ["Налоговая ставка свыше 250 л.с. бьёт по бюджету.", "Расход по трассе 9–10 л, в городе до 17 л."], eDet: ["Только налог и страховка заберут ~48 тыс. ₽ в год.", "Требует регулярного качественного сервиса."] },
+    investments: { name: "Потенциальные вложения", group: "finance", imp: "🔴", m: 5, e: 4, good: "При замене цепей и масел машина способна ездить без крупных вложений.", bad: "Стартовое ТО, ревизия цепей ГРМ (~65 тыс. ₽) и подвески потребуют 65–135 тыс. ₽.", mDet: ["Комплект ГРМ на 3.8 Lambda стоит 45–65 тыс. ₽.", "Замена свечей заднего ряда требует снятия впуска."], eDet: ["Пробег 236 тыс. км — критический рубеж для цепей.", "Обязательно заменить все тех. жидкости сразу."] },
+    liquidity: { name: "Ликвидность", group: "finance", imp: "🟡", m: 4, e: 4, good: "Среди ценителей больших седанов модель имеет стабильный нишевый спрос.", bad: "Средний срок продажи 45–90 дней из-за налога 266 л.с. и дубликата ПТС.", mDet: ["Низкая ликвидность из-за мощности двигателя.", "Сложно продать без существенного дисконта."], eDet: ["Вы станете минимум 5-м или 6-м владельцем.", "Продавать дальше придётся ниже среднерыночной цены."] },
+    dealer_terms: { name: "Условия ДЦ и кредита", group: "finance", imp: "🔴", m: 6, e: 4, good: "Салон предлагает официальное оформление ДКП и безналичную оплату.", bad: "В тексте 25 кредитных программ — риск скрытых комиссий, каско и наценки за наличные.", mDet: ["Комиссионные площадки часто занижают цену в рекламе.", "Внимательно читать каждый пункт ДКП перед подписью."], eDet: ["Зафиксировать цену за наличные до поездки.", "Проверить, кто вписан продавцом в ДКП (собственник или ДЦ)."] },
+    mileage: { name: "Пробег", group: "tech", imp: "🟡", m: 7, e: 5, good: "Заявленные 236 189 км выглядят правдоподобно для 17-летнего седана.", bad: "В Автотеке 41 запись пробега и 8 продаж — возможны локальные корректировки.", mDet: ["Приборы и ЭБУ позволяют отследить реальный накат.", "Руль и сиденья начинают затираться после 200 тыс. км."], eDet: ["Сверить историю всех 41 записей в PDF-отчёте.", "Осмотреть педали, руль и водительское кресло."] },
+    engine: { name: "Двигатель", group: "tech", imp: "🔴", m: 7, e: 5, good: "Чугунные гильзы, алюминиевый блок 3.8 G6DA с ресурсом свыше 320 тыс. км.", bad: "Растяжение цепей ГРМ (~65 000 ₽) и риск задиров от разрушения катализаторов.", mDet: ["Гидрокомпенсаторы избавляют от регулировки клапанов.", "Боится перегревов и несвоевременной замены масла."], eDet: ["Сделать эндоскопию цилиндров и проверить фазы ГРМ.", "Послушать холодный пуск на предмет треска цепей."] },
