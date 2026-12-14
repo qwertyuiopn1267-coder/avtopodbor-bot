@@ -1,1056 +1,1157 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>АвтоПодбор Эксперт</title>
-<script src="https://telegram.org"></script>
-<style>
-:root {
-  --bg: #17212b;
-  --card: #212c3a;
-  --card-dark: #19222e;
-  --pill: #253344;
-  --accent: #2ea6ff;
-  --accent-btn: #2481cc;
-  --text: #ffffff;
-  --muted: #8b9bb0;
-  --border: #2c3a4b;
-  --green: #31b545;
-  --yellow: #f5a623;
-  --red: #e53935;
-  --gold: #ffd54f;
-}
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  -webkit-tap-highlight-color: transparent;
-}
-body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  font-size: 14px;
-  line-height: 1.4;
-  height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.topbar {
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
-  padding: 8px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  flex-shrink: 0;
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 700;
-  font-size: 14px;
-}
-.bot-tag {
-  background: #243b55;
-  color: var(--accent);
-  font-size: 10px;
-  padding: 2px 5px;
-  border-radius: 5px;
-  font-weight: 600;
-}
-.top-btns {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.top-pill {
-  background: var(--pill);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 14px;
-  padding: 4px 9px;
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.top-pill.bal {
-  border-color: var(--accent-btn);
-  color: var(--accent);
-}
-.scroll-area {
-  flex: 1;
-  overflow-y: auto;
-  padding: 10px 12px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.dash-card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 13px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.seg-bar {
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  gap: 3px;
-  margin-top: 5px;
-}
-.seg {
-  height: 5px;
-  border-radius: 3px;
-  background: #2d3c4d;
-}
-.seg.g { background: var(--green); }
-.seg.y { background: var(--yellow); }
-.seg.r { background: var(--red); }
-.verdict-box {
-  border-radius: 12px;
-  padding: 9px 11px;
-  border: 1px solid var(--border);
-  background: var(--card-dark);
-}
-.verdict-box.g { border-color: rgba(49, 181, 69, 0.5); background: rgba(49, 181, 69, 0.08); }
-.verdict-box.y { border-color: rgba(245, 166, 35, 0.5); background: rgba(245, 166, 35, 0.08); }
-.verdict-box.r { border-color: rgba(229, 57, 53, 0.5); background: rgba(229, 57, 53, 0.12); }
-.verdict-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-weight: 700;
-  font-size: 12.5px;
-  text-transform: uppercase;
-}
-.thesis {
-  font-size: 13px;
-  line-height: 1.4;
-  color: #dce4ee;
-}
-.grid-2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.sub-box {
-  background: var(--card-dark);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 8px 10px;
-}
-.sub-box-top {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  font-weight: 600;
-}
-.dots-row {
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  gap: 2px;
-  margin-top: 5px;
-}
-.dot-pip {
-  height: 4px;
-  border-radius: 50%;
-  background: #2d3c4d;
-}
-.dot-pip.g { background: var(--green); }
-.dot-pip.y { background: var(--yellow); }
-.dot-pip.r { background: var(--red); }
-
-.nav-pill {
-  background: var(--pill);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 22px;
-  padding: 11px 10px;
-  font-size: 13px;
-  font-weight: 600;
-  text-align: center;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-}
-.nav-pill.primary {
-  background: var(--accent-btn);
-  border-color: var(--accent-btn);
-}
-.nav-pill.full {
-  grid-column: 1 / -1;
-}
-.imp-badge {
-  background: #1c324a;
-  color: var(--accent);
-  border: 1px solid #2b4d73;
-  border-radius: 14px;
-  padding: 3px 9px;
-  font-size: 11px;
-  font-weight: 600;
-}
-.facts-table {
-  background: var(--card-dark);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 9px 11px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.fact-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 12.5px;
-}
-.fact-k { color: var(--muted); }
-.fact-v { font-weight: 600; text-align: right; }
-.simple-box {
-  background: rgba(46, 166, 255, 0.08);
-  border: 1px solid rgba(46, 166, 255, 0.35);
-  border-radius: 12px;
-  padding: 10px 11px;
-}
-.compare-box {
-  background: var(--card-dark);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 10px 11px;
-  font-size: 12.5px;
-}
-.mini-hist {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 8px 11px;
-  cursor: pointer;
-}
-.tariffs-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
-  gap: 6px;
-}
-.t-prev {
-  background: var(--card-dark);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 8px 6px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.t-prev-head {
-  text-align: center;
-  font-weight: 700;
-  font-size: 12px;
-  margin-bottom: 4px;
-}
-.t-prev-desc {
-  text-align: center;
-  font-size: 10.5px;
-  color: var(--muted);
-  margin-bottom: 7px;
-}
-.t-bar-lbl {
-  text-align: center;
-  font-size: 9.5px;
-  color: var(--muted);
-  margin-bottom: 2px;
-}
-.t-bar-row {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.t-track {
-  flex: 1;
-  height: 5px;
-  background: #101720;
-  border-radius: 4px;
-  overflow: hidden;
-}
-.t-fill { height: 100%; border-radius: 4px; }
-.bottom-dock {
-  background: var(--bg);
-  border-top: 1px solid var(--border);
-  padding: 7px 10px 9px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  flex-shrink: 0;
-}
-.bottom-dock.kb-open .dock-hide { display: none; }
-.dock-row { display: flex; gap: 6px; }
-.t-btn {
-  flex: 1;
-  background: var(--pill);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 16px;
-  padding: 6px 4px;
-  font-size: 11px;
-  font-weight: 600;
-  text-align: center;
-  cursor: pointer;
-  user-select: none;
-}
-.t-btn.pinned {
-  background: rgba(255, 213, 79, 0.2);
-  border-color: var(--gold);
-  color: var(--gold);
-}
-.t-btn.upg { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
-.srv-btn {
-  flex: 1;
-  background: var(--card-dark);
-  border: 1px solid var(--border);
-  color: var(--muted);
-  border-radius: 14px;
-  padding: 5px 4px;
-  font-size: 10.5px;
-  font-weight: 600;
-  text-align: center;
-  cursor: pointer;
-}
-.sms-row { display: flex; align-items: center; gap: 6px; }
-.icon-btn {
-  width: 34px; height: 34px; border-radius: 50%;
-  border: 1px solid var(--border); background: var(--pill);
-  color: var(--text); font-size: 15px; cursor: pointer; flex-shrink: 0;
-}
-.icon-btn.send { background: var(--accent-btn); border-color: var(--accent-btn); }
-.sms-inp {
-  flex: 1; background: var(--card); border: 1px solid var(--border);
-  border-radius: 18px; padding: 7px 12px; color: var(--text); font-size: 13px; outline: none;
-}
-.modal-bg {
-  position: fixed; inset: 0; background: rgba(0,0,0,0.72);
-  display: none; align-items: flex-end; z-index: 100;
-}
-.modal-bg.open { display: flex; }
-.modal-box {
-  width: 100%; max-height: 82dvh; overflow-y: auto;
-  background: var(--card); border-top: 1px solid var(--border);
-  border-radius: 16px 16px 0 0; padding: 14px;
-}
-</style>
-<body>
-<header class="topbar">
-  <div class="brand">
-    <span>🚘 АвтоПодбор Эксперт</span>
-    <span class="bot-tag">бот</span>
-  </div>
-  <div class="top-btns">
-    <span id="roleBadge" class="top-pill">👤 Для себя</span>
-    <button class="top-pill" onclick="openModal('favModal')">⭐ <span id="favCount">0</span></button>
-    <button class="top-pill bal" onclick="openModal('payModal')">💳 <span id="balVal">3 000</span> ₽</button>
-    <button class="top-pill" title="Сброс теста" onclick="resetDemo()">↺</button>
-  </div>
-</header>
-
-<main id="chatFeed" class="scroll-area">
-  <div id="welcomeBox" class="dash-card">
-    <div style="text-align:center;font-weight:700;font-size:15px;">Проверка автомобиля по объявлению</div>
-    <div style="text-align:center;font-size:12px;color:var(--muted);">
-      Вставьте прямую ссылку с Авито, Авто.ру, Дрома или текст / фото
-    </div>
-    <div id="welcomeTariffs" class="tariffs-grid"></div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;">
-      <button class="srv-btn" onclick="fillPreset('good')">✅ Тест: Octavia 2013</button>
-      <button class="srv-btn" onclick="fillPreset('vin')">🚨 Тест: Подмена VIN</button>
-      <button class="srv-btn" onclick="fillPreset('closed')">❌ Тест: Закрыто / ВК</button>
-    </div>
-  </div>
-</main>
-<div id="attachBar" style="display:none;background:var(--card-dark);padding:6px 12px;border-top:1px solid var(--border);font-size:12px;justify-content:space-between;align-items:center;">
-  <span id="attachLabel">📎 Файл</span>
-  <button onclick="clearAttach()" style="background:none;border:none;color:var(--red);font-weight:700;cursor:pointer;">✕</button>
-</div>
-
-<footer id="bottomDock" class="bottom-dock">
-  <div id="tariffRow" class="dock-row dock-hide"></div>
-  <div class="dock-row dock-hide">
-    <button class="srv-btn" onclick="switchRole()">🔄 Сменить роль</button>
-    <button class="srv-btn" onclick="transferCurrentCar()">↪️ Перенести авто</button>
-    <button class="srv-btn" onclick="openModal('tariffsModal')">ℹ️ О тарифах</button>
-  </div>
-  <div class="sms-row">
-    <button class="icon-btn" onclick="openModal('attachModal')">📎</button>
-    <input id="msgInput" class="sms-inp" type="text" placeholder="Ссылка Авито/Авто.ру/Дром или текст..."
-      onfocus="document.getElementById('bottomDock').classList.add('kb-open')"
-      onblur="setTimeout(()=>document.getElementById('bottomDock').classList.remove('kb-open'),150)">
-    <button class="icon-btn send" onclick="handleSend()">➤</button>
-  </div>
-</footer>
-
-<div id="favModal" class="modal-bg" onclick="if(event.target===this)closeModals()">
-  <div class="modal-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <b>⭐ Избранные авто (макс. 50)</b>
-      <button class="top-pill" onclick="closeModals()">✕</button>
-    </div>
-    <div id="favList" style="display:flex;flex-direction:column;gap:8px;"></div>
-  </div>
-</div>
-
-<div id="tariffsModal" class="modal-bg" onclick="if(event.target===this)closeModals()">
-  <div class="modal-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <b>ℹ️ Сравнение тарифов</b>
-      <button class="top-pill" onclick="closeModals()">✕</button>
-    </div>
-    <div id="modalTariffsGrid" class="tariffs-grid"></div>
-  </div>
-</div>
-<div id="attachModal" class="modal-bg" onclick="if(event.target===this)closeModals()">
-  <div class="modal-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <b>📎 Прикрепить фото или Автотеку</b>
-      <button class="top-pill" onclick="closeModals()">✕</button>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:8px;">
-      <label class="nav-pill" style="display:flex;">📷 Выбрать файл с телефона
-        <input type="file" accept="image/*,.pdf" multiple style="display:none;" onchange="handleRealFile(this)">
-      </label>
-      <button class="nav-pill" onclick="setSimAttach('autoteka_ok','PDF Автотека (чистая)')">📄 Тест: Чистая Автотека</button>
-      <button class="nav-pill" onclick="setSimAttach('autoteka_vin','PDF Автотека (ПОДМЕНА VIN!)')">🚨 Тест: Подмена VIN</button>
-      <button class="nav-pill" onclick="setSimAttach('autoteka_wrong','PDF Автотека (чужое авто)')">⚠️ Тест: Чужая Автотека</button>
-    </div>
-  </div>
-</div>
-
-<div id="payModal" class="modal-bg" onclick="if(event.target===this)closeModals()">
-  <div class="modal-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <b>💳 Пополнение кошелька (ЮKassa 54-ФЗ)</b>
-      <button class="top-pill" onclick="closeModals()">✕</button>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:8px;">
-      <div style="font-size:12px;color:var(--muted);">Скидки: 3–4 авто (5%), 5–9 (10%), 10–14 (15%), 15–19 (20%), 20–25 (25%).</div>
-      <input id="topupInput" class="sms-inp" type="number" min="75" value="1050" oninput="calcTopup()">
-      <div id="topupInfo" style="background:var(--card-dark);padding:10px;border-radius:10px;font-size:13px;"></div>
-      <button class="nav-pill primary" onclick="applyTopup()">Оплатить через ЮKassa (тест)</button>
-    </div>
-  </div>
-</div>
-
-<script>
-const API_CONFIG = { demoMode: true, vpsGatewayUrl: "", maxFavorites: 50, retentionDays: 10 };
-const TARIFFS = {
-  buyer: [
-    { id: "b_base", name: "Базовый", price: 75, free: true, count: 7, max: 20, color: "#f5a623", desc: "Экспресс-оценка объявления, цена рынка и тизер рисков." },
-    { id: "b_adv", name: "Продвинутый", price: 125, free: false, count: 15, max: 20, color: "#2ea6ff", desc: "Глубокий разбор узлов, прогноз вложений и ликвидность." },
-    { id: "b_pro", name: "Профи", price: 200, free: false, count: 20, max: 20, color: "#31b545", desc: "Все 20 карточек + фото + 1-я Автотека 0 ₽ + шаблон." }
-  ],
-  reseller: [
-    { id: "r_base", name: "Базовый", price: 100, free: true, count: 3, max: 17, color: "#f5a623", desc: "Светофор отсева хлама: регион, связка и вердикт." },
-    { id: "r_pro", name: "Профи", price: 350, free: false, count: 17, max: 17, color: "#31b545", desc: "Все 17 строк выкупа: торг, ППП, маржа, Автотека 0 ₽." }
-  ]
-};
-const STORAGE_KEY = "avtopodbor_pro_v2";
-let state = loadState();
-let viewMode = "main";
-let curSectionIdx = 0;
-let curCardIdx = 0;
-let compareOpen = false;
-let pendingAttach = null;
-let upgradeTargetId = null;
-let isProcessing = false;
-let holdTimer = null;
-
-function defaultState() {
-  return {
-    balance: 3000,
-    role: "buyer",
-    pinnedTariff: { buyer: null, reseller: null },
-    freeUsed: { buyer: false, reseller: false },
-    activeReportId: null,
-    reports: []
-  };
-}
-
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultState();
-    const s = JSON.parse(raw);
-    const cutoff = Date.now() - API_CONFIG.retentionDays * 86400000;
-    s.reports = (s.reports || []).filter(r => r.isFav || r.createdAt >= cutoff);
-    return Object.assign(defaultState(), s);
-  } catch (e) { return defaultState(); }
-}
-
-function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  document.getElementById("balVal").textContent = state.balance.toLocaleString("ru-RU");
-  document.getElementById("favCount").textContent = state.reports.filter(r => r.isFav).length;
-  document.getElementById("roleBadge").textContent = state.role === "buyer" ? "👤 Для себя" : "💼 Перекуп";
-  renderTariffDock();
-}
-
-function renderSegBar(score, colorClass) {
-  let html = '<div class="seg-bar">';
-  for (let i = 1; i <= 10; i++) {
-    html += `<div class="seg ${i <= Math.round(score) ? colorClass : ""}"></div>`;
-  }
-  return html + "</div>";
-}
-
-function renderDots(score, colorClass) {
-  let html = '<div class="dots-row">';
-  for (let i = 1; i <= 10; i++) {
-    html += `<div class="dot-pip ${i <= Math.round(score) ? colorClass : ""}"></div>`;
-  }
-  return html + "</div>";
-}
-function renderTariffPreviews(containerId) {
-  const box = document.getElementById(containerId);
-  if (!box) return;
-  const list = TARIFFS[state.role];
-  const freeAvail = !state.freeUsed[state.role];
-  box.innerHTML = list.map(t => {
-    const pct = Math.round((t.count / t.max) * 100);
-    const pTxt = (t.free && freeAvail) ? "🎁 0 ₽" : `${t.price} ₽`;
-    return `<div class="t-prev">
-      <div>
-        <div class="t-prev-head">${t.name} · ${pTxt}</div>
-        <div class="t-prev-desc">${t.desc}</div>
-      </div>
-      <div>
-        <div class="t-bar-lbl">Доступные опции</div>
-        <div class="t-bar-row">
-          <span style="font-size:10px;font-weight:700;">${t.count} / ${t.max}</span>
-          <div class="t-track"><div class="t-fill" style="width:${pct}%;background:${t.color};"></div></div>
-        </div>
-      </div>
-    </div>`;
-  }).join("");
-}
-
-function renderTariffDock() {
-  const row = document.getElementById("tariffRow");
-  const list = TARIFFS[state.role];
-  const freeAvail = !state.freeUsed[state.role];
-  const pinned = state.pinnedTariff[state.role];
-  const activeRep = state.reports.find(r => r.id === state.activeReportId);
-  row.innerHTML = list.map(t => {
-    const isPin = pinned === t.id;
-    let lbl = (t.free && freeAvail) ? `🎁 ${t.name} 0 ₽` : `${t.name} ${t.price} ₽`;
-    let isUpg = false;
-    if (upgradeTargetId && activeRep && activeRep.role === state.role) {
-      const curT = list.find(x => x.id === activeRep.tariffId);
-      if (curT && t.price > curT.price) { lbl = `⬆️ ${t.name} +${t.price - curT.price} ₽`; isUpg = true; }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>АвтоПодбор Эксперт</title>
+  <script src="https://telegram.org"></script>
+  <style>
+    :root {
+      --bg-main: #17212b;
+      --bg-card: #212c3a;
+      --bg-card-dark: #19222e;
+      --bg-pill: #253344;
+      --bg-input: #1e2936;
+      --accent: #2ea6ff;
+      --accent-dark: #2481cc;
+      --text-main: #f5f5f5;
+      --text-muted: #8b9bb0;
+      --green: #34c759;
+      --yellow: #ffcc00;
+      --orange: #ff9500;
+      --red: #ff3b30;
+      --border: rgba(255, 255, 255, 0.08);
     }
-    return `<button class="t-btn ${isPin ? "pinned" : ""} ${isUpg ? "upg" : ""}"
-      onpointerdown="startHold('${t.id}')" onpointerup="endHold('${t.id}')" onpointerleave="cancelHold()">
-      ${isPin ? "🔒 " : ""}${lbl}
-    </button>`;
-  }).join("");
-}
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%;
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      overflow-x: hidden;
+    }
+    .app-wrap {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 520px;
+      margin: 0 auto;
+      background: var(--bg-main);
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+      background: var(--bg-card-dark);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .brand-title { font-weight: 700; font-size: 13px; line-height: 1.15; color: var(--text-main); }
+    .bot-badge {
+      background: rgba(46, 166, 255, 0.16);
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .header-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .h-pill {
+      background: var(--bg-pill);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 4px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .h-pill.wallet { color: var(--accent); border-color: rgba(46, 166, 255, 0.35); }
+    .chat-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+    }
+    .car-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .car-title { font-size: 16px; font-weight: 700; color: var(--text-main); text-decoration: none; }
+    .car-price { font-size: 16px; font-weight: 700; color: var(--green); white-space: nowrap; }
+    .car-sub { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+    .verdict-box {
+      margin-top: 10px;
+      background: var(--bg-card-dark);
+      border: 1px solid rgba(52, 199, 89, 0.3);
+      border-radius: 12px;
+      padding: 9px 10px;
+    }
+    .verdict-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 12px; margin-bottom: 6px; }
+    .seg-bar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+    .seg { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); }
+    .seg.g { background: var(--green); }
+    .seg.y { background: var(--yellow); }
+    .seg.o { background: var(--orange); }
+    .seg.r { background: var(--red); }
+    .thesis-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; font-size: 13px; }
+    .thesis-item b.plus { color: var(--green); }
+    .thesis-item b.risk { color: var(--orange); }
+    .thesis-item b.cond { color: var(--accent); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 10px; }
+    .sec-mini {
+      background: var(--bg-card-dark);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px;
+      cursor: pointer;
+    }
+    .sec-mini-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; margin-bottom: 5px; }
+    .pill-btn {
+      background: var(--bg-pill);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 22px;
+      padding: 9px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.1s, background 0.15s;
+    }
+    .pill-btn:active { transform: scale(0.98); }
+    .pill-btn.primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+    .pill-btn.full { grid-column: span 2; }
+    .pill-btn.locked { opacity: 0.65; }
+    .mini-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 9px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
 
-function startHold(tid) { holdTimer = setTimeout(() => { holdTimer = "fired"; state.pinnedTariff[state.role] = state.pinnedTariff[state.role] === tid ? null : tid; saveState(); }, 3000); }
-function cancelHold() { if (holdTimer && holdTimer !== "fired") clearTimeout(holdTimer); holdTimer = null; }
-function endHold(tid) { if (holdTimer === "fired") { holdTimer = null; return; } cancelHold(); onTariffTap(tid); }
-function switchRole() {
-  upgradeTargetId = null;
-  state.role = (state.role === "buyer") ? "reseller" : "buyer";
-  saveState();
-  renderTariffPreviews("welcomeTariffs");
-}
+    .ind-card {
+      background: var(--bg-card-dark);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      cursor: pointer;
+    }
+    .ind-title { font-size: 11px; font-weight: 600; margin-bottom: 6px; color: var(--text-main); }
+    .ind-dots { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-muted); }
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
+    .dot.g { background: var(--green); }
+    .dot.y { background: var(--yellow); }
+    .dot.o { background: var(--orange); }
+    .dot.r { background: var(--red); }
+    .card-meta { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+    .imp-badge { background: rgba(255, 149, 0, 0.16); color: var(--orange); padding: 2px 7px; border-radius: 8px; font-weight: 600; }
+    .dual-scale { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; background: var(--bg-card-dark); padding: 8px; border-radius: 12px; }
+    .facts-tbl { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12px; }
+    .facts-tbl td { padding: 6px 4px; border-bottom: 1px solid var(--border); }
+    .facts-tbl td:first-child { color: var(--text-muted); width: 44%; }
+    .facts-tbl td:last-child { font-weight: 600; text-align: right; }
+    .simple-box {
+      background: rgba(46, 166, 255, 0.12);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 13px;
+      margin: 8px 0;
+    }
+    .spoiler-btn {
+      width: 100%;
+      background: var(--bg-card-dark);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      border-radius: 10px;
+      padding: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+    }
+    .spoiler-body { display: none; margin-top: 8px; font-size: 12px; background: var(--bg-card-dark); padding: 8px; border-radius: 10px; }
+    .spoiler-body.open { display: block; }
+    .bottom-dock {
+      background: var(--bg-card-dark);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+      z-index: 30;
+    }
+    .row-tariffs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .row-tariffs.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .t-btn {
+      background: var(--bg-pill);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 16px;
+      padding: 5px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      line-height: 1.2;
+    }
+    .t-btn span { display: block; font-size: 10px; color: var(--accent); font-weight: 700; }
+    .t-btn.pinned { border-color: var(--yellow); background: rgba(255, 204, 0, 0.16); color: var(--yellow); }
+    .t-btn.upgrade { border-color: var(--green); background: rgba(52, 199, 89, 0.16); }
+    .row-service { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .s-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 10px;
+      padding: 5px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+    }
+    .row-input { display: flex; align-items: center; gap: 6px; }
+    .attach-btn, .send-btn {
+      width: 36px; height: 36px; border-radius: 50%; border: none;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; cursor: pointer; flex-shrink: 0;
+    }
+    .attach-btn { background: var(--bg-pill); color: var(--text-muted); }
+    .send-btn { background: var(--accent); color: #fff; }
+    .msg-input {
+      flex: 1;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 18px;
+      padding: 8px 12px;
+      font-size: 13px;
+      outline: none;
+    }
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 100;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-sheet {
+      width: 100%;
+      max-width: 520px;
+      max-height: 85dvh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border-radius: 20px 20px 0 0;
+      padding: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .modal-close { background: var(--bg-pill); border: none; color: var(--text-main); width: 28px; height: 28px; border-radius: 50%; cursor: pointer; }
+    .bonus-card {
+      background: var(--bg-card-dark);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .bonus-card.hit { border-color: var(--yellow); background: rgba(255, 204, 0, 0.1); }
+    .bonus-tag { display: inline-block; background: rgba(52, 199, 89, 0.18); color: var(--green); font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; margin-top: 3px; }
+    .bonus-card.hit .bonus-tag { background: rgba(255, 204, 0, 0.22); color: var(--yellow); }
+    .toast {
+      position: fixed; top: 54px; left: 50%; transform: translateX(-50%);
+      background: #10171f; border: 1px solid var(--accent); color: #fff;
+      padding: 7px 14px; border-radius: 14px; font-size: 12px; z-index: 200; display: none;
+    }
+  </style>
+</head>
+<body>
+<div class="app-wrap">
+  <header class="header">
+    <div class="brand">
+      <span style="font-size:18px;">🚘</span>
+      <div class="brand-title">АвтоПодбор<br>Эксперт</div>
+      <span class="bot-badge">бот</span>
+    </div>
+    <div class="header-actions">
+      <button class="h-pill" id="roleBadge" onclick="toggleRole()">👤 Для себя</button>
+      <button class="h-pill" onclick="openFavModal()">⭐ <span id="favCount">0</span></button>
+      <button class="h-pill wallet" onclick="openWalletModal()">💳 <span id="walletBal">3 000</span> ₽</button>
+      <button class="h-pill" onclick="resetDemo()" title="Сброс теста">↺</button>
+    </div>
+  </header>
 
-function transferCurrentCar() {
-  const activeRep = state.reports.find(r => r.id === state.activeReportId);
-  if (!activeRep) return alert("Сначала откройте разбор автомобиля в ленте.");
-  state.role = (activeRep.role === "buyer") ? "reseller" : "buyer";
-  saveState();
-  if (!state.freeUsed[state.role]) {
-    runAnalysis(activeRep.rawInput, TARIFFS[state.role][0].id, activeRep.attach, true);
-  } else {
-    document.getElementById("msgInput").value = activeRep.rawInput;
-    if (activeRep.attach) { pendingAttach = activeRep.attach; showAttachBar(); }
-    openModal("tariffsModal");
+  <main class="chat-feed" id="chatFeed"></main>
+
+  <footer class="bottom-dock" id="bottomDock">
+    <div class="row-tariffs" id="tariffRow"></div>
+    <div class="row-service">
+      <button class="s-btn" onclick="toggleRole()">🔄 Сменить роль</button>
+      <button class="s-btn" onclick="transferCurrentCar()">↪️ Перенести авто</button>
+      <button class="s-btn" onclick="openTariffsModal()">ℹ️ О тарифах</button>
+    </div>
+    <div class="row-input">
+      <input type="file" id="fileInput" hidden accept="image/*,.pdf,video/*" onchange="handleFileSelect(event)" />
+      <button class="attach-btn" onclick="document.getElementById('fileInput').click()">📎</button>
+      <input type="text" class="msg-input" id="msgInput" placeholder="Ссылка Авито/Авто.ру/Дром или текст..." />
+      <button class="send-btn" onclick="handleSend()">➤</button>
+    </div>
+  </footer>
+</div>
+
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div class="modal-sheet" id="modalSheet"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  if (tg) { tg.ready(); tg.expand(); }
+
+  const TARIFFS = {
+    self: [
+      { id: 'express', name: '⚡ Экспресс', price: 25, opts: 3, maxOpts: 20, desc: 'Быстрый отсев хлама за 5 сек по 3 главным рискам + кнопка «Изучить подробнее».' },
+      { id: 'base', name: 'Базовый', price: 75, opts: 7, maxOpts: 20, desc: 'Ключевые факты, вердикт + бесплатная PDF-шпаргалка у капота.' },
+      { id: 'adv', name: 'Продвинутый', price: 125, opts: 15, maxOpts: 20, desc: 'Глубокий разбор узлов, рисков и торга + PDF-шпаргалка у капота.' },
+      { id: 'pro', name: 'Профи', price: 200, opts: 20, maxOpts: 20, desc: 'Все 20 пунктов + аудит фото + 1-я Автотека 0 ₽ (далее 75 ₽) + PDF-шпаргалка.' }
+    ],
+    reseller: [
+      { id: 'r_express', name: '⚡ Экспресс', price: 35, opts: 1, maxOpts: 17, desc: 'Быстрый фильтр ликвидности и маржи за 5 сек + кнопка «Изучить подробнее».' },
+      { id: 'r_base', name: 'Базовый', price: 100, opts: 3, maxOpts: 17, desc: 'Экспресс-оценка выкупа и рисков + бесплатная PDF-шпаргалка у капота.' },
+      { id: 'r_pro', name: 'Профи', price: 350, opts: 17, maxOpts: 17, desc: 'Все 17 строк (ДОМА, В ПОЛЕ, ПРОДАЖА) + Регион реализации + 1-я Автотека 0 ₽.' }
+    ]
+  };
+
+  const BONUS_STEPS = [
+    { pay: 800, bonus: 200, hit: false },
+    { pay: 1100, bonus: 300, hit: false },
+    { pay: 1400, bonus: 400, hit: false },
+    { pay: 2100, bonus: 700, hit: true }
+  ];
+
+  const STORAGE_KEY = 'avtopodbor_v2_state';
+  let state = {
+    role: 'self',
+    balance: 3000,
+    freeUsed: { self: false, reseller: false },
+    pinnedTariff: { self: null, reseller: null },
+    upgradeMode: false,
+    saleCity: '',
+    history: [],
+    favorites: [],
+    activeId: null,
+    view: { type: 'dash', secIdx: 0, cardIdx: 0 }
+  };
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        state = Object.assign(state, parsed);
+        const tenDays = 10 * 24 * 60 * 60 * 1000;
+        const now = Date.now();
+        state.history = (state.history || []).filter(item => (now - item.ts) < tenDays);
+      }
+    } catch (e) {}
   }
-}
 
-function onTariffTap(tid) {
-  const activeRep = state.reports.find(r => r.id === state.activeReportId);
-  if (upgradeTargetId && activeRep && activeRep.role === state.role) {
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(window._toastT);
+    window._toastT = setTimeout(() => { el.style.display = 'none'; }, 2600);
+  }
+
+  function fmt(num) {
+    return Number(num || 0).toLocaleString('ru-RU');
+  }
+
+  function calcBonus(amount) {
+    const val = Math.floor(Number(amount) || 0);
+    let bonus = 0;
+    for (let i = 0; i < BONUS_STEPS.length; i++) {
+      if (val >= BONUS_STEPS[i].pay) bonus = BONUS_STEPS[i].bonus;
+    }
+    return bonus;
+  }
+
+  function getActiveCar() {
+    if (!state.activeId) return null;
+    return state.history.find(c => c.id === state.activeId) || state.favorites.find(c => c.id === state.activeId) || null;
+  }
+  const SELF_SECTIONS = [
+    {
+      title: '1. Обзор и вердикт', score: 7,
+      summary: 'Живой экземпляр по низу рынка: крепкая связка мотора и АКПП, но есть возрастные нюансы по кузову и повод для торга.',
+      cards: [
+        { name: 'Итоговый вердикт', imp: 'Критично', m: 8, e: 7, facts: [['Рекомендация', 'Брать с торгом'], ['Ликвидность', 'Высокая (14–20 дней)']], simple: 'Машина не идеальная по косметике, но технически ресурсная — отличный вариант при скидке 35–45 тыс. ₽.', plusM: 'Надёжная конструкция и дешёвые запчасти.', minusM: 'Возрастная усталость мелочей.', plusE: 'Ровная работа мотора и прозрачная история.', minusE: 'Есть сколы и рыжики по аркам.' },
+        { name: 'Юридическая чистота', imp: 'Критично', m: 9, e: 8, facts: [['Владельцы', '2 по ПТС (оригинал)'], ['Залоги и аресты', 'Не обнаружены']], simple: 'По базе запретов нет, но перед передачей денег сверьте VIN на кузове и в ПТС.', plusM: 'Читаемый VIN под стеклом и на стойке.', minusM: 'Иногда корродирует номер двигателя.', plusE: 'Продаёт собственник из СТС.', minusE: 'Нужна сверка по базе ФССП в день сделки.' },
+        { name: 'Соответствие пробега', imp: 'Высокая', m: 8, e: 7, facts: [['Заявлено', '142 000 км'], ['Оценка по косвенным', '140–155 тыс. км']], simple: 'Руль, педали и сиденье соответствуют заявленному пробегу — явной скрутки не видно.', plusM: 'Износостойкие материалы салона.', minusM: 'Боковина кресла водителя мягковата.', plusE: 'Честная динамика по базам ТО.', minusE: 'Нет чеков за последние 2 года.' },
+        { name: 'История ДТП и кузов', imp: 'Высокая', m: 7, e: 7, facts: [['Силовая структура', 'Без нарушений'], ['Косметика', 'Окрас заднего крыла']], simple: 'Серьёзных аварий не было, но заднюю правую арку освежали — проверьте толщиномером.', plusM: 'Хорошая пассивная безопасность.', minusM: 'Слабое ЛКП на кромках арок.', plusE: 'Зазоры по морде заводские.', minusE: 'Вторичный окрас без шпаклёвки.' },
+        { name: 'Признаки перекупа', imp: 'Высокая', m: 8, e: 8, facts: [['Аккаунт продавца', 'Частное лицо'], ['Срок владения', '3 года 4 мес.']], simple: 'Объявление написал реальный хозяин: живое описание, фото у дома, не намытый мотор.', plusM: 'Популярна у семейных водителей.', minusM: 'Много машин из-под такси в этой модели.', plusE: 'Владеет больше 3 лет.', minusE: 'Комплект зимней резины продаёт отдельно.' }
+      ]
+    },
+    {
+      title: '2. Цена и расходы', score: 7,
+      summary: 'Цена чуть ниже средней по рынку ЦФО; с учётом ближайшего ТО заложите резерв 35–45 тыс. ₽.',
+      cards: [
+        { name: 'Справедливость цены', imp: 'Критично', m: 8, e: 7, facts: [['Цена в объявлении', '790 000 ₽'], ['Рынок региона', '810–860 тыс. ₽']], simple: 'Цена уже интереснее аналогов на 30–50 тыс. ₽, что покрывает мелкие вложения по кузову.', plusM: 'Медленно теряет в цене.', minusM: 'Хорошие экземпляры уходят быстро.', plusE: 'Ниже середины рынка.', minusE: 'Продавец неохотно двигается по телефону.' },
+        { name: 'Аргументы для торга', imp: 'Высокая', m: 8, e: 8, facts: [['Потенциал торга', '35 000 – 45 000 ₽'], ['Целевая цена', '745 000 ₽']], simple: 'Укажите на кромки арок, подходящее ТО ремней и летнюю резину на докат — скидку 40 тыс. ₽ дадут.', plusM: 'Понятная калькуляция ремонта.', minusM: 'Нет.', plusE: 'Конкретные мелкие недочёты на фото.', minusE: 'Упомянут символический торг у капота.' }
+      ]
+    }
+  ];
+  SELF_SECTIONS[1].cards.push(
+    { name: 'Вложения сразу после покупки', imp: 'Высокая', m: 7, e: 7, facts: [['Базовое ТО + расходники', '18 000 ₽'], ['По кузову/резине', '22 000 ₽']], simple: 'Сразу поменяйте масло в моторе, фильтры и обработайте задние арки, чтобы не пошла ржавчина.', plusM: 'Недорогие фильтры и масла.', minusM: 'Оригинальные кузовные детали дорогие.', plusE: 'Крупных срочных поломок не видно.', minusE: 'Резина на 1 сезон.' },
+    { name: 'Годовое содержание', imp: 'Средняя', m: 8, e: 8, facts: [['Налог + ОСАГО', '~14 500 ₽/год'], ['Расход топлива', '8,2 л / 100 км']], simple: 'Очень бюджетная машина на каждый день: умеренный налог, недорогое ОСАГО и адекватный расход.', plusM: 'Низкий транспортный налог.', minusM: 'В городе зимой расход до 10,5 л.', plusE: 'Штатный размер шин без переплат.', minusE: 'Нет.' },
+    { name: 'Прогноз перепродажи через 2 года', imp: 'Средняя', m: 8, e: 8, facts: [['Потеря в цене', '5–7% в год'], ['Спрос на вторичке', 'Стабильно высокий']], simple: 'Через 2–3 года продадите её почти за те же деньги за пару недель.', plusM: 'Один из самых ликвидных кузовов.', minusM: 'Высокая конкуренция среди продавцов.', plusE: 'Популярный цвет и комплектация.', minusE: 'Придётся следить за арками.' }
+  );
+
+  SELF_SECTIONS.push(
+    {
+      title: '3. Техника и узлы', score: 8,
+      summary: 'Проверенный чугунный атмосферник 1.6 и классический 6-ступенчатый автомат — главный козырь этой машины.',
+      cards: [
+        { name: 'Двигатель и навесное', imp: 'Критично', m: 8, e: 8, facts: [['Ресурс мотора', '300 000+ км'], ['Слабое место', 'Катушки и катализатор']], simple: 'Мотор простой и живучий, но на пробеге за 140 тыс. км обязательно проверьте состояние катализатора эндоскопом.', plusM: 'Чугунный блок, не боится 92-го бензина.', minusM: 'Разрушение катализатора может задрать цилиндры.', plusE: 'Сухой поддон и клапанная крышка.', minusE: 'Нет отметки о проверке эндоскопом.' },
+        { name: 'Коробка передач (АКПП)', imp: 'Критично', m: 8, e: 8, facts: [['Тип КПП', '6-ст. классический автомат'], ['Замена масла', 'Каждые 60 тыс. км']], simple: 'Надёжный гидротрансформатор; при тест-драйве проверьте плавность переключений с 1 на 2 и реверс на горячую.', plusM: 'Держит большой ресурс без капремонта.', minusM: 'Чувствителен к перегреву и грязному маслу.', plusE: 'Владелец заявляет замену ATF на 120 тыс.', minusE: 'Нужна проверка на прогретой коробке.' },
+        { name: 'Подвеска и рулевое', imp: 'Средняя', m: 7, e: 7, facts: [['Передняя / задняя', 'МакФерсон / балка'], ['Ресурс стоек', '80–100 тыс. км']], simple: 'Подвеска простая и энергоёмкая, стуки стоек стабилизатора или шаровых лечатся за копейки.', plusM: 'Неубиваемая задняя балка.', minusM: 'Жёстковата на стыках.', plusE: 'Машина стоит ровно без просадки.', minusE: 'Возможен люфт рулевой рейки.' },
+        { name: 'Кузов и коррозия', imp: 'Высокая', m: 6, e: 7, facts: [['Оцинковка', 'Частичная'], ['Зоны риска', 'Арки, пороги, рамка стекла']], simple: 'Осмотрите кромки задних арок, стык бампера и пороги снизу — это самое уязвимое место модели.', plusM: 'Крепкий металл силового каркаса.', minusM: 'Тонкий слой краски на сколах.', plusE: 'Пороги целые без сквозной ржавчины.', minusE: 'Мелкие жучки на задней арке.' },
+        { name: 'Электрика и климат', imp: 'Средняя', m: 8, e: 8, facts: [['Климат-контроль', 'Работает (по тексту)'], ['Подогревы', 'Сиденья и зеркала']], simple: 'Простая электрика без капризных блоков; проверьте холод от кондиционера и все стеклоподъёмники.', plusM: 'Минимум сложных электронных систем.', minusM: 'Иногда перетирается жгут в двери.', plusE: 'Ошибок на приборке нет.', minusE: 'Проверьте обогрев водительского кресла.' }
+      ]
+    },
+    {
+      title: '4. Осмотр и сделка', score: 6,
+      summary: 'Перед передачей задатка проверьте эндоскопом цилиндры, прокатитесь 15 минут на прогретой АКПП и сверьте VIN.',
+      cards: [
+        { name: 'Что проверить при звонке', imp: 'Высокая', m: 8, e: 8, facts: [['Вопрос №1', 'Когда меняли масло в АКПП?'], ['Вопрос №2', 'Удалён ли катализатор?']], simple: 'Позвоните продавцу и задайте 3 прямых вопроса про ПТС, катализатор и окрасы — по ответам сразу поймёте адекватность.', plusM: 'Экономит время до выезда.', minusM: 'Нет.', plusE: 'Продавец открыт к диалогу.', minusE: 'Нужно уточнить место осмотра.' },
+        { name: 'Маршрут осмотра у капота', imp: 'Критично', m: 8, e: 7, facts: [['Шаг 1', 'Сверка VIN и кузова'], ['Шаг 2', 'Холодный пуск и тест-драйв']], simple: 'Сначала сверьте документы и VIN, затем заведите на холодную, проверьте толщиномером арки и проедьте по кочкам.', plusM: 'Чёткий алгоритм без суеты.', minusM: 'Нет.', plusE: 'Все точки доступа открыты.', minusE: 'Возьмите с собой фонарик для арок.' },
+        { name: 'Чек-лист тест-драйва', imp: 'Высокая', m: 8, e: 8, facts: [['Разгон 0–80 км/ч', 'Без пинков и рывков'], ['Торможение', 'Без биения в руль']], simple: 'Попросите проехать за рулём или рядом 10–15 минут, чтобы прогреть автомат и послушать подвеску на лежачих.', plusM: 'Сразу выявляет скрытые пинки АКПП.', minusM: 'Нет.', plusE: 'Хорошая обзорность.', minusE: 'Проверьте ручник на уклоне.' },
+        { name: 'Безопасность расчётов и ДКП', imp: 'Критично', m: 9, e: 9, facts: [['Форма ДКП', 'Полная сумма в договоре'], ['Проверка в день сделки', 'ГИБДД + ФССП + Реестр залогов']], simple: 'Указывайте в договоре полную реальную цену и переводите деньги только собственнику из ПТС.', plusM: 'Полная защита покупателя.', minusM: 'Нет.', plusE: 'Оригинал ПТС на руках.', minusE: 'Проверьте паспорт продавца на действительность.' },
+        { name: 'Итоговый план действий', imp: 'Высокая', m: 8, e: 8, facts: [['Вердикт', 'Ехать смотреть первым'], ['Потолок цены с торгом', '750 000 ₽']], simple: 'Загрузите Автотеку или попросите видео 360° у продавца — если криминала нет, выезжайте на осмотр с торгом 40 тыс. ₽.', plusM: 'Понятный пошаговый план.', minusM: 'Нет.', plusE: 'Сбалансированный вариант по цене и ресурсу.', minusE: 'Не тяните с осмотром — хорошие уходят быстро.' }
+      ]
+    }
+  );
+  const RESELLER_ROWS = [
+    { group: 'ДОМА', title: 'Вердикт и целевая маржа', val: 'Брать в работу · Прогноз чистой прибыли +65 000 ₽ при выкупе за 730 тыс. ₽.' },
+    { group: 'ДОМА', title: 'Рынок покупки (город объявления)', val: '785 000 – 840 000 ₽ (цена продавца 790 тыс. ₽ — у нижнего края рынка).' },
+    { group: 'ДОМА', title: 'Ликвидность модели', val: 'Высокая: средний срок продажи в регионе 12–18 дней.' },
+    { group: 'ДОМА', title: 'Портрет продавца', val: 'Собственник по ПТС (владение >3 лет), не салон и не коллега-перекуп.' },
+    { group: 'ДОМА', title: 'Аргументы для торга по телефону', val: 'Задние арки (окрас/жучки), резина на докат и ТО АКПП — сбиваем до 740 тыс. ₽.' },
+    { group: 'ДОМА', title: 'Скрытые риски модели', val: 'Проверка катализатора эндоскопом (задиры) и пинки АКПП на горячую.' },
+    { group: 'В ПОЛЕ', title: 'Точки замера толщиномером', val: 'Задняя правая арка, пороги у поддомкратников, стойки крыши и лонжероны.' },
+    { group: 'В ПОЛЕ', title: 'Экспресс-тест агрегатов', val: 'Холодный пуск без стуков, плавность R/D на горячей коробке, сухой стык ДВС/АКПП.' },
+    { group: 'В ПОЛЕ', title: 'Юридика и VIN у капота', val: 'VIN на стойке и под стеклом, номер мотора, база ФССП и реестр залогов.' },
+    { group: 'В ПОЛЕ', title: 'Потолок цены выкупа', val: '735 000 ₽ (выше этого порога маржа падает ниже 50 тыс. ₽).' },
+    { group: 'В ПОЛЕ', title: 'Бюджет предпродажки', val: 'Химчистка + полировка фар + подкрас арок + мойка мотора = ~14 000 ₽.' },
+    { group: 'В ПОЛЕ', title: 'Стоп-факторы отказа', val: 'Шпаклёвка на стойках, задиры в цилиндрах или запрет на рег. действия.' },
+    { group: 'ПРОДАЖА', title: 'Цена выставления в продажу', val: '829 000 ₽ (с запасом 19 тыс. ₽ на символический торг у капота).' },
+    { group: 'ПРОДАЖА', title: 'Целевой покупатель', val: 'Семья или первый авто для девушки — цепляет 2 владельца, автомат и климат.' },
+    { group: 'ПРОДАЖА', title: 'Главные козыри в объявлении', val: 'Оригинал ПТС, зелёная история без ДТП, обслуженная АКПП и честный пробег.' },
+    { group: 'ПРОДАЖА', title: 'Продающий заголовок', val: 'Живой семейный седан на классическом автомате, 2 хозяина, без вложений!' },
+    { group: 'ПРОДАЖА', title: 'Скорость оборота капитала', val: 'Прогноз выхода в деньги: 14 дней · Доходность на вложенный рубль: ~8,8%.' }
+  ];
+
+  function createCarReport(urlOrText, tariffObj, isFree, fromExpressUpgrade) {
+    const isUrl = /avito\.ru|auto\.ru|drom\.ru|http/i.test(urlOrText);
+    const title = isUrl ? 'Hyundai Solaris 1.6 AT, 2016' : (urlOrText.slice(0, 36) || 'Авто по описанию');
+    return {
+      id: 'car_' + Date.now(),
+      ts: Date.now(),
+      role: state.role,
+      title: title,
+      price: '790 000 ₽',
+      city: 'Владимир',
+      url: isUrl ? urlOrText.trim() : 'https://avito.ru',
+      tariffId: tariffObj.id,
+      opts: tariffObj.opts,
+      maxOpts: tariffObj.maxOpts,
+      isFree: !!isFree,
+      isRareProject: !!fromExpressUpgrade,
+      autotekaDone: false,
+      autotekaCount: 0,
+      videoDone: false,
+      videoFollowupUsed: false,
+      saleCity: state.saleCity || '',
+      saleFork: ''
+    };
+  }
+  function renderChrome() {
+    document.getElementById('roleBadge').textContent = state.role === 'self' ? '👤 Для себя' : '💼 Перекуп';
+    document.getElementById('favCount').textContent = state.favorites.length;
+    document.getElementById('walletBal').textContent = fmt(state.balance);
+
+    const row = document.getElementById('tariffRow');
     const list = TARIFFS[state.role];
-    const curT = list.find(x => x.id === activeRep.tariffId);
-    const nextT = list.find(x => x.id === tid);
-    if (nextT && nextT.price > curT.price) {
-      const diff = nextT.price - curT.price;
-      if (state.balance < diff) return openModal("payModal");
-      state.balance -= diff;
-      activeRep.tariffId = nextT.id;
-      if (nextT.id === "r_pro" && !activeRep.wasFreeStart) activeRep.freeAutotekaLeft = 1;
-      upgradeTargetId = null;
+    row.className = 'row-tariffs' + (list.length === 3 ? ' cols-3' : '');
+    const car = getActiveCar();
+    const curT = car ? list.find(t => t.id === car.tariffId) : null;
+    const pinnedId = state.pinnedTariff[state.role];
+
+    row.innerHTML = list.map(t => {
+      const isPinned = pinnedId === t.id;
+      let priceLabel = t.price + ' ₽';
+      let extraClass = isPinned ? ' pinned' : '';
+      if (state.upgradeMode && curT && t.price > curT.price) {
+        priceLabel = '+' + (t.price - curT.price) + ' ₽';
+        extraClass += ' upgrade';
+      }
+      return `<button class="t-btn${extraClass}" onpointerdown="startHold('${t.id}')" onpointerup="endHold()" onpointerleave="endHold()" onclick="onTariffClick('${t.id}')">${isPinned ? '🔒 ' : ''}${t.name}<span>${priceLabel}</span></button>`;
+    }).join('');
+  }
+
+  let _holdTimer = null;
+  let _heldFired = false;
+  function startHold(tId) {
+    _heldFired = false;
+    _holdTimer = setTimeout(() => {
+      _heldFired = true;
+      state.pinnedTariff[state.role] = (state.pinnedTariff[state.role] === tId) ? null : tId;
       saveState();
-      renderFeed();
+      renderChrome();
+      showToast(state.pinnedTariff[state.role] ? '🔒 Тариф закреплён по умолчанию' : '🔓 Закрепление снято');
+    }, 3000);
+  }
+  function endHold() { clearTimeout(_holdTimer); }
+
+  function segHtml(score, max) {
+    const cls = score >= 7 ? 'g' : (score >= 5 ? 'y' : 'r');
+    let out = '<div class="seg-bar">';
+    for (let i = 1; i <= (max || 10); i++) {
+      out += `<div class="seg${i <= score ? ' ' + cls : ''}"></div>`;
+    }
+    return out + '</div>';
+  }
+
+  function renderFeed() {
+    renderChrome();
+    const feed = document.getElementById('chatFeed');
+    const allCars = state.history;
+    if (!allCars.length && !getActiveCar()) {
+      const isFreeAvail = !state.freeUsed[state.role];
+      feed.innerHTML = `<div class="card">
+        <div style="font-weight:700;font-size:15px;margin-bottom:6px;">🚘 Пришлите ссылку на объявление</div>
+        <div style="color:var(--text-muted);font-size:13px;">Поддерживаем Авито, Авто.ру, Дром или текстовое описание машины. ${isFreeAvail ? '<br><b style="color:var(--green);">🎁 Доступна 1 бесплатная проверка для старта!</b>' : ''}</div>
+      </div>`;
       return;
     }
-  }
-  const val = document.getElementById("msgInput").value.trim();
-  if (!val && !pendingAttach) return alert("Сначала вставьте ссылку или текст объявления в строку ввода.");
-  runAnalysis(val, tid, pendingAttach, false);
-}
 
-function handleSend() {
-  const val = document.getElementById("msgInput").value.trim();
-  if (!val && !pendingAttach) return alert("Вставьте ссылку Авито/Авто.ру/Дром или текст объявления.");
-  const chosenTid = state.pinnedTariff[state.role] || TARIFFS[state.role][0].id;
-  runAnalysis(val, chosenTid, pendingAttach, false);
-}
-function validateInput(text, attach) {
-  const urls = text.match(/https?:\/\/[^\s]+/gi) || [];
-  if (urls.length > 1) return "Обнаружено несколько ссылок. Оставьте только 1 ссылку за раз.";
-  const low = text.toLowerCase();
-  if (low.includes("closed") || low.includes("arhiv") || low.includes("снято")) {
-    return "Объявление закрыто или снято с публикации (деньги не списаны). Приложите скриншот через 📎.";
-  }
-  const isAutoSite = /(avito\.ru|auto\.ru|drom\.ru)/i.test(low);
-  if (!isAutoSite && text.length < 25 && !attach) {
-    return "Для ссылок с ВК/Telegram или короткого текста приложите текст объявления или скриншот через 📎.";
-  }
-  return null;
-}
-
-function runAnalysis(rawInput, tariffId, attach, isTransferred) {
-  if (isProcessing) return;
-  const err = validateInput(rawInput, attach);
-  if (err) return alert(err);
-  if (attach && attach.type === "autoteka_wrong") {
-    return alert("⚠️ Приложенная Автотека от другого авто (не совпадает марка/модель/год). Деньги не списаны.");
+    let html = '';
+    allCars.forEach(c => {
+      if (c.id !== state.activeId) {
+        html += `<div class="mini-card" onclick="selectCar('${c.id}')">
+          <div><b>${c.title}</b><div style="font-size:11px;color:var(--text-muted);">${c.city} · ${c.opts}/${c.maxOpts} опций</div></div>
+          <div style="color:var(--green);font-weight:700;">${c.price} ▸</div>
+        </div>`;
+      } else {
+        html += renderActiveCard(c);
+      }
+    });
+    if (!allCars.some(c => c.id === state.activeId) && getActiveCar()) {
+      html += renderActiveCard(getActiveCar());
+    }
+    feed.innerHTML = html;
   }
 
-  const role = state.role;
-  const tObj = TARIFFS[role].find(x => x.id === tariffId) || TARIFFS[role][0];
-  const isFree = tObj.free && !state.freeUsed[role];
-  const baseCost = isFree ? 0 : tObj.price;
-  const isPro = (tObj.id === "b_pro" || tObj.id === "r_pro");
-  const hasAuto = attach && attach.type.startsWith("autoteka");
-  const autoCost = (hasAuto && !isTransferred) ? (isPro ? 0 : 100) : 0;
-  const totalCost = baseCost + autoCost;
-  if (state.balance < totalCost) return openModal("payModal");
+  function renderExpressCard(c) {
+    const upPrice = c.role === 'self' ? 175 : 315;
+    return `<div class="card">
+      <div class="car-head"><a class="car-title" href="${c.url}" target="_blank">${c.title}</a><div class="car-price">${c.price}</div></div>
+      <div class="car-sub">⚡ Экспресс-фильтр (${c.city}) · ${c.opts}/${c.maxOpts}</div>
+      <div class="verdict-box" style="border-color:rgba(255,149,0,0.4);">
+        <div class="verdict-top"><span style="color:var(--orange);">🟡 ЕСТЬ ВОПРОСЫ — НУЖНА ПРОВЕРКА</span><span>6/10</span></div>
+        ${segHtml(6, 10)}
+      </div>
+      <div class="thesis-list">
+        <div class="thesis-item"><b class="plus">1. Перекупы/пробег:</b> Владелец похож на частника, явной скрутки по фото нет.</div>
+        <div class="thesis-item"><b class="risk">2. Кузов/техника:</b> Задняя правая арка в рыжиках, нужен замер толщиномером и тест АКПП.</div>
+        <div class="thesis-item"><b class="cond">3. Цена рынку:</b> Ниже средней на 35 тыс. ₽ — запас на мелкий ремонт есть.</div>
+      </div>
+      <div class="grid-2">
+        <button class="pill-btn primary full" onclick="upgradeFromExpress('${c.id}')">🔍 Изучить подробнее (Профи +${upPrice} ₽)</button>
+        <button class="pill-btn" onclick="openVideoModal('${c.id}')">🎥 Обзор 360° (200 ₽)</button>
+        <button class="pill-btn" onclick="toggleFav('${c.id}')">${isFav(c.id) ? '★ В избранном' : '☆ В избранное'}</button>
+      </div>
+    </div>`;
+  }
+  function renderActiveCard(c) {
+    if (c.tariffId === 'express' || c.tariffId === 'r_express') return renderExpressCard(c);
+    if (state.view.type === 'sec') return renderSectionView(c);
+    if (state.view.type === 'card') return renderCardDetailView(c);
+    if (state.view.type === 'ind') return renderIndicatorsView(c);
+    if (c.role === 'reseller') return renderResellerDash(c);
 
-  isProcessing = true;
-  const feed = document.getElementById("chatFeed");
-  const box = document.createElement("div");
-  box.id = "tempProg";
-  box.className = "dash-card";
-  box.innerHTML = `<div style="font-weight:700;text-align:center;">⏳ Параллельная сборка отчёта...</div>
-    <div style="font-size:12px;color:var(--accent);text-align:center;">Читаем объявление → Считаем рынок РФ → Сравниваем Модель vs Экземпляр</div>` + renderSegBar(8, "g");
-  feed.prepend(box);
+    const isPro = c.tariffId === 'pro';
+    const isPaid = !c.isFree;
+    const vidPrice = isPro ? 150 : 200;
+    const rareNote = c.isRareProject ? '<div class="simple-box" style="margin-top:8px;"><b>Режим «Редкий авто»:</b> смета восстановления ~145 000 ₽ заложена в аргументы торга.</div>' : '';
 
-  setTimeout(() => {
-    state.balance -= totalCost;
-    if (isFree) state.freeUsed[role] = true;
-    const isVinSwap = attach && attach.type === "autoteka_vin";
-    const rep = buildEtalonReport(rawInput, role, tObj.id, attach, isFree, (isPro && !hasAuto) ? 1 : 0, isVinSwap);
-    state.reports.unshift(rep);
-    state.activeReportId = rep.id;
-    viewMode = "main";
-    document.getElementById("msgInput").value = "";
-    clearAttach();
-    isProcessing = false;
+    return `<div class="card">
+      <div class="car-head"><a class="car-title" href="${c.url}" target="_blank">${c.title}</a><div class="car-price">${c.price}</div></div>
+      <div class="car-sub">${c.city} · Доступно опций: ${c.opts}/${c.maxOpts}${c.autotekaDone ? ' · ✅ Автотека' : ''}${c.videoDone ? ' · ✅ Видео 360°' : ''}</div>
+      <div class="verdict-box">
+        <div class="verdict-top"><span style="color:var(--green);">РЕКОМЕНДУЕТСЯ С ТОРГОМ</span><span>7/10</span></div>
+        ${segHtml(7, 10)}
+      </div>
+      ${rareNote}
+      <div class="thesis-list">
+        <div class="thesis-item"><b class="plus">Плюс:</b> Надёжный связочный ресурс: чугунный атмосферник 1.6 и классический 6-ст. автомат.</div>
+        <div class="thesis-item"><b class="risk">Риск:</b> Возрастные очаги коррозии по кромкам арок и порогов, возможен расход масла после 180 тыс. км.</div>
+        <div class="thesis-item"><b class="cond">Условие:</b> Брать при подтверждении живой компрессии, отсутствии пинков АКПП и торге 35–45 тыс. ₽.</div>
+      </div>
+      <div class="grid-2">
+        ${SELF_SECTIONS.map((s, idx) => `<div class="sec-mini" onclick="openSec(${idx})"><div class="sec-mini-top"><span>${s.title.split('. ')[1]}</span><span>${s.score}/10</span></div>${segHtml(s.score, 10)}</div>`).join('')}
+      </div>
+      <div class="grid-2">
+        <button class="pill-btn" onclick="openSec(0)">1. Обзор и вердикт</button>
+        <button class="pill-btn" onclick="openSec(1)">2. Цена и расходы</button>
+        <button class="pill-btn" onclick="openSec(2)">3. Техника и узлы</button>
+        <button class="pill-btn" onclick="openSec(3)">4. Осмотр и сделка</button>
+        <button class="pill-btn" onclick="openAutotekaModal('${c.id}')">📄 Загрузить Автотеку</button>
+        <button class="pill-btn" onclick="openVideoModal('${c.id}')">🎥 Обзор 360° (${vidPrice} ₽)</button>
+        <button class="pill-btn" onclick="openIndicators()">🎨 Индикация</button>
+        <button class="pill-btn${isPaid ? '' : ' locked'}" onclick="downloadPdfCheatSheet('${c.id}')">${isPaid ? '📥' : '🔒'} PDF-шпаргалка</button>
+        <button class="pill-btn" onclick="openAllReport('${c.id}')">📋 Весь отчёт (${c.opts}/${c.maxOpts})</button>
+        <button class="pill-btn primary" onclick="toggleFav('${c.id}')">${isFav(c.id) ? '★ В избранном' : '☆ В избранное'}</button>
+      </div>
+    </div>`;
+  }
+  function renderResellerDash(c) {
+    const isPro = c.tariffId === 'r_pro';
+    const isPaid = !c.isFree;
+    const vidPrice = isPro ? 150 : 200;
+    const visibleRows = RESELLER_ROWS.slice(0, c.opts);
+
+    let saleBlock = '';
+    if (isPro && c.saleCity) {
+      saleBlock = `<div class="simple-box" style="margin-top:8px;">
+        <b>📍 Сравнение рынков:</b><br>
+        Покупка (${c.city}): <b>785 000 – 840 000 ₽</b><br>
+        Реализация (${c.saleCity}): <b>${c.saleFork}</b>
+      </div>`;
+    }
+
+    return `<div class="card">
+      <div class="car-head"><a class="car-title" href="${c.url}" target="_blank">${c.title}</a><div class="car-price">${c.price}</div></div>
+      <div class="car-sub">💼 Перекуп · ${c.city} · Открыто строк: ${c.opts}/${c.maxOpts}${c.autotekaDone ? ' · ✅ Автотека' : ''}${c.videoDone ? ' · ✅ Видео 360°' : ''}</div>
+      ${saleBlock}
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
+        ${visibleRows.map((r, i) => `<div style="background:var(--bg-card-dark);padding:8px;border-radius:10px;border:1px solid var(--border);font-size:12px;">
+          <span style="color:var(--accent);font-weight:700;">${i + 1}. (${r.group}) ${r.title}:</span> ${r.val}
+        </div>`).join('')}
+      </div>
+      ${c.opts < c.maxOpts ? `<div class="simple-box" style="margin-top:8px;">🔒 Закрыто ещё <b>${c.maxOpts - c.opts} строк</b> (рыночная вилка, план в поле и продажа). Нажмите <b>«Профи 350 ₽»</b> ниже.</div>` : ''}
+      <div class="grid-2">
+        <button class="pill-btn" onclick="openAutotekaModal('${c.id}')">📄 Загрузить Автотеку</button>
+        <button class="pill-btn" onclick="openVideoModal('${c.id}')">🎥 Обзор 360° (${vidPrice} ₽)</button>
+        <button class="pill-btn${isPro ? '' : ' locked'}" onclick="openSaleCityModal('${c.id}')">${isPro ? '📍' : '🔒'} Регион реализации</button>
+        <button class="pill-btn${isPaid ? '' : ' locked'}" onclick="downloadPdfCheatSheet('${c.id}')">${isPaid ? '📥' : '🔒'} PDF-шпаргалка</button>
+        ${isPro ? `<button class="pill-btn" onclick="copyResellerAll('${c.id}')">📋 Копировать всё</button>` : `<button class="pill-btn locked" onclick="showToast('Доступно на Перекуп Профи')">🔒 Копировать всё</button>`}
+        <button class="pill-btn primary" onclick="toggleFav('${c.id}')">${isFav(c.id) ? '★ В избранном' : '☆ В избранное'}</button>
+      </div>
+    </div>`;
+  }
+
+  function renderSectionView(c) {
+    const sec = SELF_SECTIONS[state.view.secIdx] || SELF_SECTIONS[0];
+    const baseOffset = state.view.secIdx * 5;
+    return `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <button class="h-pill" onclick="backToDash()">← Назад</button>
+        <span style="font-size:12px;color:var(--text-muted);">${sec.score}/10</span>
+      </div>
+      <div style="font-weight:700;font-size:15px;">${sec.title}</div>
+      <div class="simple-box">${sec.summary}</div>
+      ${state.view.secIdx === 3 ? `<button class="pill-btn primary full" style="width:100%;margin-bottom:8px;" onclick="downloadPdfCheatSheet('${c.id}')">${c.isFree ? '🔒' : '📥'} PDF-шпаргалка у капота</button>` : ''}
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        ${sec.cards.map((card, i) => {
+          const globalNum = baseOffset + i + 1;
+          const unlocked = globalNum <= c.opts;
+          return `<div class="mini-card" style="${unlocked ? '' : 'opacity:0.65;'}" onclick="${unlocked ? `openCardDetail(${state.view.secIdx},${i})` : `promptUpgradeCard(${globalNum})`}">
+            <div><b>${unlocked ? '' : '🔒 '}${globalNum}/20. ${card.name}</b><div style="font-size:11px;color:var(--text-muted);">Важность: ${card.imp}</div></div>
+            <div style="color:var(--accent);font-weight:700;">${unlocked ? card.e + '/10 ▸' : 'Открыть ▸'}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
+  function renderCardDetailView(c) {
+    const sIdx = state.view.secIdx;
+    const cIdx = state.view.cardIdx;
+    const sec = SELF_SECTIONS[sIdx];
+    const card = sec.cards[cIdx];
+    const globalNum = sIdx * 5 + cIdx + 1;
+    const hasPrev = globalNum > 1;
+    const hasNext = globalNum < c.opts;
+
+    return `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <button class="h-pill" onclick="openSec(${sIdx})">← К разделу</button>
+        <span class="imp-badge">${card.imp}</span>
+      </div>
+      <div class="card-meta"><span>Карточка ${globalNum}/20</span><span>${sec.title}</span></div>
+      <div style="font-weight:700;font-size:15px;">${card.name}</div>
+      <div class="dual-scale">
+        <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">Модель в целом: <b>${card.m}/10</b></div>${segHtml(card.m, 10)}</div>
+        <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">Этот экземпляр: <b>${card.e}/10</b></div>${segHtml(card.e, 10)}</div>
+      </div>
+      <table class="facts-tbl">
+        ${card.facts.map(f => `<tr><td>${f[0]}</td><td>${f[1]}</td></tr>`).join('')}
+      </table>
+      <div class="simple-box"><b>Простыми словами:</b> ${card.simple}</div>
+      <button class="spoiler-btn" onclick="this.nextElementSibling.classList.toggle('open')">▸ Подробнее: плюсы и минусы модели и экземпляра</button>
+      <div class="spoiler-body">
+        <p><b style="color:var(--green);">+ Модель:</b> ${card.plusM}</p>
+        <p><b style="color:var(--orange);">− Модель:</b> ${card.minusM}</p>
+        <p style="margin-top:5px;"><b style="color:var(--green);">+ Экземпляр:</b> ${card.plusE}</p>
+        <p><b style="color:var(--orange);">− Экземпляр:</b> ${card.minusE}</p>
+      </div>
+      <div class="grid-2">
+        <button class="pill-btn${hasPrev ? '' : ' locked'}" onclick="${hasPrev ? `stepCard(${globalNum - 1})` : ''}">← Назад</button>
+        <button class="pill-btn${hasNext ? '' : ' locked'}" onclick="${hasNext ? `stepCard(${globalNum + 1})` : `promptUpgradeCard(${globalNum + 1})`}">${hasNext ? 'Далее →' : '🔒 Далее'}</button>
+      </div>
+    </div>`;
+  }
+
+  function renderIndicatorsView(c) {
+    let items = '';
+    SELF_SECTIONS.forEach((sec, sIdx) => {
+      sec.cards.forEach((card, cIdx) => {
+        const num = sIdx * 5 + cIdx + 1;
+        const ok = num <= c.opts;
+        const dotM = card.m >= 7 ? 'g' : (card.m >= 5 ? 'y' : 'r');
+        const dotE = card.e >= 7 ? 'g' : (card.e >= 5 ? 'y' : 'r');
+        items += `<div class="ind-card" style="${ok ? '' : 'opacity:0.6;'}" onclick="${ok ? `openCardDetail(${sIdx},${cIdx})` : `promptUpgradeCard(${num})`}">
+          <div class="ind-title">${ok ? '' : '🔒 '}${num}. ${card.name}</div>
+          <div class="ind-dots"><span>Мод: <i class="dot ${dotM}"></i></span><span>Экз: <i class="dot ${dotE}"></i></span></div>
+        </div>`;
+      });
+    });
+    return `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <button class="h-pill" onclick="backToDash()">← Назад</button>
+        <b>🎨 Индикация (20 узлов)</b>
+      </div>
+      <div class="grid-2">${items}</div>
+    </div>`;
+  }
+
+  function handleSend() {
+    const inp = document.getElementById('msgInput');
+    const text = inp.value.trim();
+    if (!text) return;
+
+    const list = TARIFFS[state.role];
+    const isFree = !state.freeUsed[state.role];
+    let targetT = list.find(t => t.id === state.pinnedTariff[state.role]);
+
+    if (isFree) {
+      targetT = state.role === 'self' ? list.find(t => t.id === 'base') : list.find(t => t.id === 'r_base');
+      state.freeUsed[state.role] = true;
+      showToast('🎁 Использован 1 бесплатный стартовый разбор!');
+    } else {
+      if (!targetT) targetT = state.role === 'self' ? list[0] : list[0];
+      if (state.balance < targetT.price) {
+        openWalletModal(targetT.price - state.balance);
+        return;
+      }
+      state.balance -= targetT.price;
+      showToast(`Списано ${targetT.price} ₽ (${targetT.name})`);
+    }
+
+    const car = createCarReport(text, targetT, isFree, false);
+    state.history.push(car);
+    state.activeId = car.id;
+    state.upgradeMode = false;
+    state.view = { type: 'dash', secIdx: 0, cardIdx: 0 };
+    inp.value = '';
     saveState();
     renderFeed();
-  }, 1400);
-}
-function buildEtalonReport(rawInput, role, tariffId, attach, wasFreeStart, freeAutotekaLeft, isVinSwap) {
-  const urlMatch = rawInput.match(/https?:\/\/[^\s]+/i);
-  const link = urlMatch ? urlMatch[0] : "https://avito.ru";
-  const carTitle = isVinSwap ? "Kia Rio, 2018 г." : "Skoda Octavia, 2013 г.";
-  const carPrice = isVinSwap ? "740 000 ₽" : "685 000 ₽";
-  const carSub = isVinSwap ? "1.6 MPI (123 л.с.) · АКПП · 162 000 км · 3 владельца" : "1.6 MPI (102 л.с.) · АКПП (Aisin) · 184 000 км · 3 владельца";
-  const score = isVinSwap ? 2 : 7;
-  const col = isVinSwap ? "r" : "g";
-  const verdict = isVinSwap ? "НЕ РЕКОМЕНДУЕТСЯ (ПОДМЕНА VIN)" : "РЕКОМЕНДУЕТСЯ С ТОРГОМ";
-  const shortVerdict = isVinSwap ? "Мимо: подмена VIN" : "Рекомендуется с торгом";
+  }
 
-  const buyerSections = [
-    { name: "Обзор и вердикт", score: isVinSwap ? 2 : 7, col, summary: "Экземпляр интересен за счёт самой живучей связки в линейке Octavia A5 (1.6 BSE + классический автомат Aisin) и адекватной рыночной цены.", cards: [
-      { title: "Об авто", imp: "Важность: Базово", mod: 8, ex: 6, facts: [["Поколение и кузов", "A5 (FL), лифтбек 5 дв."], ["Комплектация", "Ambition (климат, обогревы)"], ["Продавец и город", "Частное лицо · Владимир"], ["Объём багажника", "560 л / 1 420 л"]], simple: "Практичный семейный лифтбек с огромным багажником и простой техникой. Хорош как первый автомобиль, если подтвердится состояние кузова и мотора.", modPros: ["Рекордный в С-классе багажник-лифтбек", "Доступность запчастей и аналогов", "Оцинкованный кузов и крепкая подвеска"], modCons: ["Базовая шумоизоляция колёсных арок", "Скромная динамика разгона на трассе"], exPros: ["Честная рабочая комплектация Ambition", "Рестайлинговый кузов 2013 года"], exCons: ["Возраст 13 лет — нужна проверка низа порогов", "Требуется диагностика АКПП на прогреве"] },
-      { title: "Оценка продавца", imp: "Важность: Средне", mod: 7, ex: 7, facts: [["Статус", "Собственник по ПТС"], ["Срок владения", "4 года 2 мес."], ["История авто", "Без перекупов и салонов"]], simple: "Продавец владеет машиной более 4 лет и открыто отвечает на вопросы — это хороший знак.", modPros: ["Прозрачная история на вторичке"], modCons: ["Много машин из-под такси в старых кузовах"], exPros: ["Личный автомобиль, реальный владелец"], exCons: ["Нет свежих заказ-нарядов на замену масла АКПП"] },
-      { title: "Юридическая чистота", imp: "Важность: Критично", mod: 8, ex: isVinSwap ? 1 : 7, facts: [["ПТС", "Оригинал (3 записи)"], ["Ограничения и залоги", isVinSwap ? "ПОДМЕНА VIN В БАЗЕ!" : "Не найдены"], ["Штрафы ГИБДД", "Оплачены"]], simple: isVinSwap ? "В объявлении указан подменный VIN от другой машины — покупать категорически нельзя!" : "Юридических ограничений и залогов нет, ПТС оригинал.", modPros: ["Не числится в угоне среди массовых моделей"], modCons: ["Часто встречаются дубликаты ПТС"], exPros: ["Чистые базы ФССП и реестра залогов"], exCons: ["Сверить номер кузова на чашке перед задатком"] },
-      { title: "Пробег и скрутка", imp: "Важность: Высоко", mod: 7, ex: 6, facts: [["Заявленный пробег", "184 000 км"], ["Средний по году", "175 000 – 210 000 км"], ["Расхождения баз", "Не выявлены"]], simple: "Пробег 184 тыс. км выглядит честным для 2013 года и укладывается в среднюю норму.", modPros: ["Ресурс мотора BSE легко переходит за 350 тыс. км"], modCons: ["На 180+ тыс. км подходит плановое ТО"], exPros: ["Плавный рост пробега по техосмотрам"], exCons: ["Проверить моточасы в блоке ДВС сканером"] },
-      { title: "Итоговый вердикт", imp: "Важность: Главное", mod: 8, ex: isVinSwap ? 2 : 7, facts: [["Рекомендация", verdict], ["Оптимальная цена", "640 000 – 650 000 ₽"], ["Резерв на ТО", "25 000 – 35 000 ₽"]], simple: "Отличный вариант для покупки себе при условии торга 35–45 тыс. ₽ на косметику арок и стартовое ТО.", modPros: ["Высокая надёжность и ликвидность"], modCons: ["Возрастная коррозия VAG"], exPros: ["Живая техника за разумные деньги"], exCons: ["Нужен подъёмник перед расчётом"] }
-    ]},
-    { name: "Цена и расходы", score: 7, col: "g", summary: "Цена ниже медианы рынка на 35 тыс. ₽, но с учётом пробега требуется резерв 25–40 тыс. ₽ на первое ТО и резину.", cards: [
-      { title: "Цена", imp: "Важность: Высоко", mod: 7, ex: 7, facts: [["Цена в объявлении", carPrice], ["Живой рынок РФ", "695 000 – 750 000 ₽"], ["Потенциал торга", "35 000 – 45 000 ₽"]], simple: "Цена справедливая, а с торгом 40 тыс. ₽ покупка становится очень выгодной.", modPros: ["Медленно дешевеет на вторичке"], modCons: ["Живые экземпляры дороже среднего"], exPros: ["Ниже середины рынка по ЦФО"], exCons: ["Есть повод для торга по аркам"] },
-      { title: "Стоимость владения", imp: "Важность: Средне", mod: 8, ex: 7, facts: [["Налог в год", "2 550 ₽ (102 л.с.)"], ["Расход город/трасса", "9.5 / 6.8 л АИ-95"], ["ОСАГО", "~7 800 ₽"]], simple: "Бюджетный налог до 150 л.с. и недорогие расходники делают содержание лёгким.", modPros: ["Минимальный транспортный налог"], modCons: ["Расход в пробках выше современного турбо"], exPros: ["Доступные запчасти в наличии"], exCons: ["Желательно лить качественный АИ-95"] },
-      { title: "Потенциальные вложения", imp: "Важность: Высоко", mod: 7, ex: 6, facts: [["Срочное ТО (0–3 мес.)", "18 500 ₽"], ["ГРМ и помпа", "22 000 ₽"], ["Резина / мелочи", "15 000 ₽"]], simple: "Сразу после покупки стоит заложить около 25–35 тыс. ₽ на замену масел и ревизию подвески.", modPros: ["Простая конструкция без дорогих узлов"], modCons: ["Возрастные резинки подвески"], exPros: ["Крупных агрегатных вложений не ждёт"], exCons: ["Нужна ревизия тормозных дисков"] },
-      { title: "Ликвидность", imp: "Важность: Средне", mod: 8, ex: 7, facts: [["Срок продажи", "9–14 дней"], ["Спрос в регионе", "Очень высокий"], ["Потеря в цене/год", "~3–4%"]], simple: "Octavia 1.6 на классическом автомате — одна из самых быстрых машин на перепродажу.", modPros: ["Максимальный спрос у семей и такси"], modCons: ["Много конкурентов в продаже"], exPros: ["Удачная связка мотор + АКПП"], exCons: ["После 200 тыс. км продаётся чуть дольше"] },
-      { title: "Возможный торг", imp: "Важность: Главное", mod: 7, ex: 7, facts: [["Реалистичный торг", "35 000 – 45 000 ₽"], ["Итоговая цель", "640 000 – 650 000 ₽"]], simple: "Аргументируйте торг возрастом ЛКП по низу кузова и предстоящим ТО коробки.", modPros: ["Продавцы охотно уступают у капота"], modCons: ["За копейки живую машину не отдадут"], exPros: ["Есть конкретные точки для торга"], exCons: ["Держать наличные при осмотре"] }
-    ]},
-    { name: "Техника и узлы", score: 8, col: "g", summary: "Чугунный атмосферник 1.6 BSE и 6-ст. автомат Aisin — самая надёжная пара в классе, ресурс до капремонта 350+ тыс. км.", cards: [
-      { title: "Двигатель", imp: "Важность: Критично", mod: 8, ex: 7, facts: [["Модель ДВС", "1.6 MPI BSE (8 клапанов)"], ["Привод ГРМ", "Ремень (замена раз в 90 тыс.)"], ["Ресурс", "350 000+ км"]], simple: "Простой 8-клапанный мотор с гидрокомпенсаторами — не боится 92/95 бензина и легко чинится.", modPros: ["Чугунный блок, отсутствие турбины"], modCons: ["Возможен небольшой расход масла после 180 тыс."], exPros: ["Ровная работа на холостых"], exCons: ["Проверить течь клапанной крышки"] },
-      { title: "Коробка передач", imp: "Важность: Критично", mod: 8, ex: 7, facts: [["Тип КПП", "6-ст. АКПП Aisin (09G)"], ["Замена масла", "Каждые 60 000 км"]], simple: "Классический японский гидротрансформатор Aisin намного надёжнее робота DSG, но любит свежее масло.", modPros: ["Нет дорогих сцеплений и мехатроника"], modCons: ["Чувствительна к перегреву и старому маслу"], exPros: ["Мягкое включение передач"], exCons: ["Обязателен тест-драйв 15 мин на горячую"] },
-      { title: "Кузов и ЛКП", imp: "Важность: Высоко", mod: 7, ex: 6, facts: [["Оцинковка", "Двусторонняя"], ["Слабые места", "Кромки арок, пороги, крышка багажника"]], simple: "Кузов хорошо сопротивляется сквозной ржавчине, но на сколах после 10 лет краска начинает отслаиваться.", modPros: ["Крепкий металл и заводская оцинковка"], modCons: ["Пескоструй передних арок и порогов"], exPros: ["Без серьёзных ДТП и сварки"], exCons: ["Локальная косметика заднего крыла"] },
-      { title: "Подвеска и тормоза", imp: "Важность: Средне", mod: 8, ex: 7, facts: [["Перед/зад", "МакФерсон / Многорычажка"], ["Клиренс", "164 мм (пакет плохих дорог)"]], simple: "Энергоёмкая подвеска для российских дорог с высоким клиренсом и доступными запчастями.", modPros: ["Отличная управляемость и высокий клиренс"], modCons: ["Сайлентблоки задней многорычажки"], exPros: ["Не стучит на стыках"], exCons: ["Проверить пыльники ШРУС на подъёмнике"] },
-      { title: "Салон и электрика", imp: "Важность: Базово", mod: 8, ex: 7, facts: [["Подогревы", "Передние сиденья + зеркала"], ["Электрика", "Блок комфорта VAG"]], simple: "Эргономичный салон, всё под рукой; на возрасте проверить жгуты проводов в гофрах дверей.", modPros: ["Качественный мягкий пластик торпедо"], modCons: ["Перелом проводов в водительской двери"], exPros: ["Чистый салон без прожогов"], exCons: ["Проверить все стеклоподъёмники и климат"] }
-    ]},
-    { name: "Осмотр и сделка", score: 6, col: "y", summary: "Перед задатком обязательно сверить VIN на чашке, провести тест АКПП на горячую и использовать готовый шаблон торга.", cards: [
-      { title: "Слабые места модели", imp: "Важность: Высоко", mod: 7, ex: 6, facts: [["Топ-3 риска", "1. Арки/пороги 2. Масложор колец 3. Перегрев АКПП"]], simple: "Знание трёх главных болячек модели позволит за 15 минут отсеять уставший экземпляр.", modPros: ["Все болячки давно изучены сервисами"], modCons: ["Кузовной ремонт арок стоит недешево"], exPros: ["Критичных дефектов не заявлено"], exCons: ["Осмотреть стык переднего крыла и порога"] },
-      { title: "Чек-лист осмотра", imp: "Важность: Главное", mod: 8, ex: 7, facts: [["Шаг 1", "Сверка VIN под стеклом и на правой чашке"], ["Шаг 2", "Холодный пуск и уровень антифриза"], ["Шаг 3", "Тест АКПП на прогретой коробке"]], simple: "Пройдите по этим 3 шагам у капота до поездки в сервис.", modPros: ["Легко диагностируется без спецприборов"], modCons: ["Нужна яма или подъёмник для осмотра днища"], exPros: ["Все номера читаются чётко"], exCons: ["Не переводить задаток до сверки ПТС"] },
-      { title: "Команды для СТО", imp: "Важность: Высоко", mod: 8, ex: 7, facts: [["Диагностика", "1) Прочитать ошибки VCDS 2) Замерить компрессию 3) Осмотреть днище и рейку"]], simple: "Покажите этот список мастеру приёмки на СТО — проверка займёт 30 минут и стоит ~2 000 ₽.", modPros: ["Любой мультимарочный сканер читает блоки"], modCons: ["Не пропускать проверку коррекций АКПП"], exPros: ["Быстрая диагностика на подъёмнике"], exCons: ["Проверить сальник коленвала"] },
-      { title: "Анализ Автотеки", imp: "Важность: Критично", mod: 8, ex: isVinSwap ? 1 : 7, facts: [["Статус базы", attach ? attach.label : "Не прикреплена"], ["Сверка VIN", isVinSwap ? "ОШИБКА: ПОДМЕНА VIN!" : "Ожидает/подтверждена"]], simple: attach ? `База проверена (${attach.label}).` : "Нажмите «📎 Автотека» ниже, чтобы проверить ДТП, пробег и VIN.", modPros: ["Прозрачная история пробегов"], modCons: ["Возможны расчёты страховых без ремонта"], exPros: ["Чистая история владения"], exCons: ["Сверить номер СТС перед покупкой"] },
-      { title: "Первое сообщение", imp: "Важность: Базово", mod: 8, ex: 8, facts: [["Шаблон продавцу", "«Здравствуйте! Машину ещё не продали? Вы собственник по ПТС, какой реальный VIN для проверки?»"]], simple: "Скопируйте и отправьте это сообщение продавцу прямо сейчас, чтобы сразу отсеять перекупа.", modPros: ["Сразу выявляет реального хозяина"], modCons: ["Перекупы часто уклоняются от фото СТС"], exPros: ["Готовый рабочий скрипт"], exCons: ["Звонить лучше в дневное время"] }
-    ]}
-  ];
-  const resellerItems = [
-    ["1. [ДОМА] Регион и спрос", "ЦФО / Владимир и МО (удобно забирать) · Скорость продажи: высокая (9–14 дн.)."],
-    ["2. [ДОМА] Авто и связка", `${carTitle} · 1.6 MPI + АКПП Aisin · Риск: проверить АКПП на горячую и арки.`],
-    ["3. [ДОМА] Светофор (звонить / мимо)", isVinSwap ? "🔴 Листать мимо (подмена VIN!)" : "🟢 Звонить немедленно! Есть живая маржа 55–65 тыс. ₽."],
-    ["4. [ДОМА] Экономика и потолок закупа", "Живой рынок: 700–750 тыс. ₽ · Торг по тел.: 35 тыс. · Потолок закупа: 635 тыс. ₽."],
-    ["5. [ДОМА] Смета ППП (свой / сервис)", "Полировка + химчистка: 6 000 ₽ (свой) / 14 000 ₽ (сервис) · Мелкое ТО: 9 000 ₽."],
-    ["6. [ДОМА] Безубыточность и прибыль", "Точка безубыточности: 652 000 ₽ · Чистая прибыль при продаже за 715 000 ₽: +63 000 ₽."],
-    ["7. [ДОМА] Заморозка и налоги", "Прямой ДКП без вписания в ПТС (без НДФЛ 13%) · Жёсткий контроль 10 дней учёта."],
-    ["8. [ДОМА] Юр. чистота и сделка", isVinSwap ? "🚨 Запрет сделки: подмена VIN!" : "Оригинал ПТС, собственник на сделке, ограничений ФССП и залогов нет."],
-    ["9. [ДОМА] Фильтр звонка (4 вопроса)", "1) Вы вписаны в ПТС? 2) Крашеные элементы? 3) Пинки АКПП? 4) Скинете за нал сегодня?"],
-    ["10. [ДОМА] Стоп-факторы и потери", isVinSwap ? "Подмена VIN" : "Такси и тотал отсутствуют; возможная потеря — 12 тыс. ₽ на резину."],
-    ["11. [ДОМА] Пробег и фильтры", "184 тыс. км — проходной для 2013 г., в объявлении акцентировать ресурс 1.6 Aisin."],
-    ["12. [В ПОЛЕ] Осмотр за 5 мин без приборов", "Болты крыльев/капота, дата на стёклах, стыки лонжеронов, затёртость руля и педалей."],
-    ["13. [В ПОЛЕ] 3 команды мастеру в СТО", "1) Компрессия/эндоскоп 1.6. 2) Ошибки и коррекции АКПП. 3) Подъёмник (рейка, течи)."],
-    ["14. [В ПОЛЕ] Двигатель и КПП", "Мотор работает ровно без дизеления; АКПП Aisin переключает мягко без задержки на R."],
-    ["15. [В ПОЛЕ] Добивка цены у капота", "Показать наличные и аргументировать арки + ТО: дожать ещё -15 000 ₽ на месте."],
-    ["16. [ПРОДАЖА] Продающий текст на Авито", `«${carTitle}. Живая, обслуженная машина с надёжным мотором 1.6 и классическим японским автоматом Aisin. Чистая история, зелёная Автотека, 2 ключа. Торг у капота реальному покупателю!»`],
-    ["17. [ДОМА] База и аудит фото", attach ? `Проверено (${attach.label}): расхождений нет.` : "Прикрепите фото/Автотеку через 📎 для сверки зазоров и VIN."]
-  ];
-
-  return {
-    id: "rep_" + Date.now(), createdAt: Date.now(), rawInput, link, carTitle, carPrice, carSub,
-    score, col, verdict, shortVerdict, role, tariffId, attach, wasFreeStart, freeAutotekaLeft,
-    isFav: false, isVinSwap, sections: buyerSections, resellerItems
-  };
-}
-function renderFeed() {
-  const feed = document.getElementById("chatFeed");
-  const temp = document.getElementById("tempProg");
-  if (temp) temp.remove();
-  Array.from(feed.children).forEach(el => { if (el.id !== "welcomeBox") el.remove(); });
-  document.getElementById("welcomeBox").style.display = state.reports.length ? "none" : "flex";
-
-  state.reports.slice().reverse().forEach(rep => {
-    const isActive = rep.id === state.activeReportId;
-    const tObj = TARIFFS[rep.role].find(x => x.id === rep.tariffId) || TARIFFS[rep.role][0];
-    const dot = rep.col === "g" ? "🟢" : (rep.col === "y" ? "🟡" : "🔴");
-    if (!isActive) {
-      const mini = document.createElement("div");
-      mini.id = "card_" + rep.id;
-      mini.className = "mini-hist";
-      mini.onclick = () => { state.activeReportId = rep.id; viewMode = "main"; upgradeTargetId = null; saveState(); renderFeed(); };
-      mini.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
-          <b style="font-size:13px;">${rep.isFav ? "⭐ " : ""}${rep.carTitle}</b>
-          <a href="${rep.link}" target="_blank" onclick="event.stopPropagation()" style="color:var(--accent);font-size:11px;text-decoration:none;">🔗 Объявление</a>
-        </div>
-        <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);">
-          <span>${dot} <b>${rep.score}/10</b> · ${rep.shortVerdict}</span><span>Развернуть ▾</span>
-        </div>`;
-      feed.appendChild(mini);
+  function onTariffClick(tId) {
+    if (_heldFired) return;
+    const list = TARIFFS[state.role];
+    const targetT = list.find(t => t.id === tId);
+    const car = getActiveCar();
+    if (!car || !targetT) {
+      state.pinnedTariff[state.role] = tId;
+      saveState();
+      renderChrome();
+      showToast(`Выбран тариф: ${targetT.name}`);
       return;
     }
-    const card = document.createElement("div");
-    card.id = "card_" + rep.id;
-    card.className = "dash-card";
-    card.innerHTML = renderActiveView(rep, tObj);
-    feed.appendChild(card);
-  });
-}
-
-function renderActiveView(rep, tObj) {
-  if (rep.role === "reseller") return renderResellerDash(rep, tObj);
-  if (viewMode === "section") return renderSectionView(rep, tObj);
-  if (viewMode === "card") return renderCardView(rep, tObj);
-  if (viewMode === "all") return renderAllCardsView(rep, tObj);
-
-  const hasHigher = TARIFFS.buyer.some(x => x.price > tObj.price);
-  return `
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-      <div>
-        <a href="${rep.link}" target="_blank" style="color:#fff;font-weight:700;font-size:16px;text-decoration:none;">${rep.carTitle} ↗</a>
-        <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${rep.carSub}</div>
-      </div>
-      <div style="color:var(--green);font-weight:700;font-size:15px;white-space:nowrap;">${rep.carPrice}</div>
-    </div>
-    <div class="verdict-box ${rep.col}">
-      <div class="verdict-top"><span>${rep.verdict}</span><span>${rep.score}/10</span></div>
-      ${renderSegBar(rep.score, rep.col)}
-    </div>
-    <div class="thesis"><b style="color:var(--green);">Плюс:</b> Надёжный связочный ресурс: чугунный атмосферник 1.6 и классический 6-ст. автомат Aisin.</div>
-    <div class="thesis"><b style="color:var(--yellow);">Риск:</b> Возрастные очаги коррозии по кромкам арок и порогов, возможный расход масла после 180 тыс. км.</div>
-    <div class="thesis"><b style="color:var(--accent);">Условие:</b> Брать при подтверждении живой компрессии, отсутствии пинков АКПП и торге 35–45 тыс. ₽.</div>
-    <div class="grid-2">
-      ${rep.sections.map((s, idx) => `<div class="sub-box" onclick="openSection(${idx})" style="cursor:pointer;">
-        <div class="sub-box-top"><span>${s.name}</span><span>${s.score}/10</span></div>
-        ${renderSegBar(s.score, s.col)}
-      </div>`).join("")}
-    </div>
-    <div class="grid-2">
-      <button class="nav-pill" onclick="openSection(0)">1. Обзор и вердикт</button>
-      <button class="nav-pill" onclick="openSection(1)">2. Цена и расходы</button>
-      <button class="nav-pill" onclick="openSection(2)">3. Техника и узлы</button>
-      <button class="nav-pill" onclick="openSection(3)">4. Осмотр и сделка</button>
-      <button class="nav-pill" onclick="attachToReport('${rep.id}')">📄 Анализ Автотеки</button>
-      <button class="nav-pill" onclick="openSection(0)">🎨 Индикация</button>
-      <button class="nav-pill" onclick="viewMode='all';renderFeed();">📋 Весь отчёт (${tObj.count}/20)</button>
-      <button class="nav-pill primary" onclick="toggleFav('${rep.id}')">${rep.isFav ? "⭐ В избранном" : "☆ В избранное"}</button>
-      ${hasHigher ? `<button class="nav-pill full" style="border-color:var(--accent);" onclick="activateUpgrade('${rep.id}')">⬆️ Сменить тариф (сейчас: ${tObj.name})</button>` : ""}
-    </div>`;
-}
-function openSection(idx) {
-  curSectionIdx = idx;
-  viewMode = "section";
-  renderFeed();
-}
-
-function openCard(sIdx, cIdx, unlocked) {
-  if (!unlocked) {
-    alert("Эта карточка доступна на более высоком тарифе. Нажмите «⬆️ Сменить тариф» и выберите нужный уровень внизу.");
-    return;
+    const curT = list.find(t => t.id === car.tariffId);
+    if (curT && targetT.price <= curT.price) {
+      showToast('Этот уровень уже открыт в текущем отчёте');
+      return;
+    }
+    const diff = curT ? (targetT.price - curT.price) : targetT.price;
+    if (state.balance < diff) {
+      openWalletModal(diff - state.balance);
+      return;
+    }
+    state.balance -= diff;
+    car.tariffId = targetT.id;
+    car.opts = targetT.opts;
+    car.isFree = false;
+    state.upgradeMode = false;
+    saveState();
+    renderFeed();
+    showToast(`⬆️ Апгрейд до «${targetT.name}» (−${diff} ₽)`);
   }
-  curSectionIdx = sIdx;
-  curCardIdx = cIdx;
-  compareOpen = false;
-  viewMode = "card";
-  renderFeed();
-}
 
-function renderSectionView(rep, tObj) {
-  const sec = rep.sections[curSectionIdx];
-  const baseOffset = curSectionIdx * 5;
-  return `
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <b style="font-size:16px;">${sec.name}</b>
-      <span style="font-weight:700;color:var(--${sec.col === "g" ? "green" : (sec.col === "y" ? "yellow" : "red")});">● ${sec.score}/10</span>
-    </div>
-    ${renderSegBar(sec.score, sec.col)}
-    <div style="font-size:13px;color:#dce4ee;">${sec.summary}</div>
-    <div style="font-size:12px;color:var(--muted);font-weight:600;">Приоритетная индикация раздела</div>
-    <div class="grid-2">
-      ${sec.cards.slice(0, 4).map((c, i) => {
-        const unlocked = (baseOffset + i) < tObj.count;
-        return `<div class="sub-box" onclick="openCard(${curSectionIdx},${i},${unlocked})" style="cursor:pointer;opacity:${unlocked ? 1 : 0.55};">
-          <div style="text-align:center;font-weight:600;font-size:12px;margin-bottom:4px;">${unlocked ? "" : "🔒 "}${c.title}</div>
-          <div style="display:flex;justify-content:space-between;font-size:11px;">
-            <span style="color:var(--green);">● Модель ${c.mod}</span>
-            <span style="color:var(--yellow);">Экз. ${c.ex} ●</span>
-          </div>
-          ${renderDots(c.ex, c.ex >= 7 ? "g" : (c.ex >= 5 ? "y" : "r"))}
-        </div>`;
-      }).join("")}
-    </div>
-    <div class="grid-2">
-      ${sec.cards.map((c, i) => {
-        const unlocked = (baseOffset + i) < tObj.count;
-        return `<button class="nav-pill" style="opacity:${unlocked ? 1 : 0.6};" onclick="openCard(${curSectionIdx},${i},${unlocked})">${unlocked ? "" : "🔒 "}${c.title}</button>`;
-      }).join("")}
-      <button class="nav-pill full" onclick="viewMode='main';renderFeed();">🏠 На главную</button>
-    </div>`;
-}
-function renderCardView(rep, tObj) {
-  const sec = rep.sections[curSectionIdx];
-  const card = sec.cards[curCardIdx];
-  const globalIdx = curSectionIdx * 5 + curCardIdx + 1;
-  const hasPrev = globalIdx > 1;
-  const hasNext = globalIdx < tObj.count;
+  function upgradeFromExpress(carId) {
+    const car = state.history.find(x => x.id === carId) || state.favorites.find(x => x.id === carId);
+    if (!car) return;
+    const targetId = car.role === 'self' ? 'pro' : 'r_pro';
+    const targetT = TARIFFS[car.role].find(t => t.id === targetId);
+    const curT = TARIFFS[car.role].find(t => t.id === car.tariffId);
+    const diff = targetT.price - (curT ? curT.price : 0);
+    if (state.balance < diff) {
+      openWalletModal(diff - state.balance);
+      return;
+    }
+    state.balance -= diff;
+    car.tariffId = targetT.id;
+    car.opts = targetT.opts;
+    car.isFree = false;
+    car.isRareProject = true;
+    saveState();
+    renderFeed();
+    showToast(`🔍 Открыт полный разбор «Профи» (−${diff} ₽)`);
+  }
 
-  return `
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-      <div>
-        <div style="font-size:11.5px;color:var(--muted);">${sec.name} · ${globalIdx}/20</div>
-        <b style="font-size:17px;">${card.title}</b>
-      </div>
-      <span class="imp-badge">${card.imp}</span>
-    </div>
-    <div class="sub-box">
+  function promptUpgradeCard(needOpt) {
+    state.upgradeMode = true;
+    renderChrome();
+    showToast(`🔒 Пункт ${needOpt} закрыт — нажмите старший тариф снизу для доплаты`);
+  }
+
+  function selectCar(id) { state.activeId = id; state.view = { type: 'dash', secIdx: 0, cardIdx: 0 }; renderFeed(); }
+  function backToDash() { state.view = { type: 'dash', secIdx: 0, cardIdx: 0 }; renderFeed(); }
+  function openSec(idx) { state.view = { type: 'sec', secIdx: idx, cardIdx: 0 }; renderFeed(); }
+  function openIndicators() { state.view = { type: 'ind', secIdx: 0, cardIdx: 0 }; renderFeed(); }
+  function openCardDetail(sIdx, cIdx) { state.view = { type: 'card', secIdx: sIdx, cardIdx: cIdx }; renderFeed(); }
+  function stepCard(globalNum) {
+    const sIdx = Math.floor((globalNum - 1) / 5);
+    const cIdx = (globalNum - 1) % 5;
+    openCardDetail(sIdx, cIdx);
+  }
+
+  function toggleRole() {
+    state.role = state.role === 'self' ? 'reseller' : 'self';
+    state.upgradeMode = false;
+    saveState();
+    renderChrome();
+    showToast(`Роль: ${state.role === 'self' ? '👤 Для себя' : '💼 Перекуп'}`);
+  }
+
+  function transferCurrentCar() {
+    const car = getActiveCar();
+    if (!car) { showToast('Сначала откройте любой автомобиль'); return; }
+    const newRole = car.role === 'self' ? 'reseller' : 'self';
+    state.role = newRole;
+    const baseT = newRole === 'self' ? TARIFFS.self[1] : TARIFFS.reseller[1];
+    const copy = createCarReport(car.url, baseT, false, false);
+    copy.title = car.title;
+    state.history.push(copy);
+    state.activeId = copy.id;
+    saveState();
+    renderFeed();
+    showToast(`↪️ Авто перенесено в режим «${newRole === 'self' ? 'Для себя' : 'Перекуп'}»`);
+  }
+  function isFav(id) {
+    return state.favorites.some(f => f.id === id);
+  }
+
+  function toggleFav(id) {
+    const idx = state.favorites.findIndex(f => f.id === id);
+    if (idx >= 0) {
+      state.favorites.splice(idx, 1);
+      showToast('Удалено из Избранного');
+    } else {
+      if (state.favorites.length >= 50) { showToast('Максимум 50 машин в Избранном'); return; }
+      const car = state.history.find(c => c.id === id) || getActiveCar();
+      if (car) state.favorites.push(JSON.parse(JSON.stringify(car)));
+      showToast('⭐ Сохранено в Избранное (бессрочно)');
+    }
+    saveState();
+    renderFeed();
+  }
+
+  function downloadPdfCheatSheet(id) {
+    const car = state.history.find(c => c.id === id) || state.favorites.find(c => c.id === id);
+    if (!car) return;
+    if (car.isFree || car.tariffId === 'express' || car.tariffId === 'r_express') {
+      showToast('🔒 PDF-шпаргалка доступна с тарифа Базовый и выше');
+      return;
+    }
+    const text = `ШПАРГАЛКА У КАПОТА: ${car.title} (${car.price}, ${car.city})\n\n1. ГДЕ ИСКАТЬ VIN: под лобовым стеклом слева, на правой центральной стойке и под сиденьем переднего пассажира.\n2. ТОП-5 ТОЧЕК ОСМОТРА: кромки задних арок, пороги у поддомкратников, стык ДВС и АКПП снизу, состояние руля/педалей под пробег, эндоскопия катализатора.\n3. АРГУМЕНТЫ ДЛЯ ТОРГА: возрастные рыжики на арках + резина на докат + плановое ТО ремней и масла АКПП = обоснованный торг 35 000 - 45 000 ₽.\n4. ПРОВЕРКА ДОКУМЕНТОВ: оригинал ПТС, паспорт собственника, база ГИБДД (ограничения), ФССП и Реестр залогов перед передачей денег.`;
+    openModal('📥 PDF-шпаргалка у капота', `<div class="simple-box" style="white-space:pre-line;font-size:12px;">${text}</div><button class="pill-btn primary" style="width:100%;margin-top:8px;" onclick="copyTextAndClose(this)">📋 Скопировать шпаргалку в телефон</button>`);
+  }
+
+  function copyTextAndClose(btn) {
+    const txt = btn.previousElementSibling.textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(txt);
+    showToast('📋 Шпаргалка скопирована в буфер обмена');
+    closeModal();
+  }
+
+  function copyResellerAll(id) {
+    const car = state.history.find(c => c.id === id) || state.favorites.find(c => c.id === id);
+    if (!car) return;
+    let out = `ПЕРЕКУП ПРОФИ: ${car.title} (${car.price}, ${car.city})\n`;
+    if (car.saleCity) out += `Регион реализации (${car.saleCity}): ${car.saleFork}\n`;
+    out += RESELLER_ROWS.map((r, i) => `${i + 1}. (${r.group}) ${r.title}: ${r.val}`).join('\n');
+    if (navigator.clipboard) navigator.clipboard.writeText(out);
+    showToast('📋 Вся сводка Перекупа скопирована');
+  }
+  function openModal(title, bodyHtml) {
+    document.getElementById('modalSheet').innerHTML = `<div class="modal-head"><b>${title}</b><button class="modal-close" onclick="closeModal()">✕</button></div>${bodyHtml}`;
+    document.getElementById('modalBg').classList.add('open');
+  }
+  function closeModal() { document.getElementById('modalBg').classList.remove('open'); }
+
+  function openSaleCityModal(id) {
+    const car = state.history.find(c => c.id === id) || state.favorites.find(c => c.id === id);
+    if (!car || car.tariffId !== 'r_pro') {
+      showToast('🔒 Доступно только на тарифе «Перекуп Профи» (350 ₽)');
+      return;
+    }
+    const val = car.saleCity || state.saleCity || '';
+    openModal('📍 Регион реализации', `
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">Рынок покупки (${car.city}): <b>785 000 – 840 000 ₽</b>. Введите город продажи, чтобы сравнить рыночную вилку:</div>
+      <input type="text" class="msg-input" id="saleCityInp" style="width:100%;margin-bottom:10px;" placeholder="Например: Москва или Владимир" value="${val}" />
+      <button class="pill-btn primary" style="width:100%;" onclick="saveSaleCity('${car.id}')">Рассчитать рынок реализации</button>
+    `);
+  }
+
+  function saveSaleCity(carId) {
+    const city = (document.getElementById('saleCityInp').value || '').trim();
+    if (!city) { showToast('Введите название города или региона'); return; }
+    const car = state.history.find(c => c.id === carId) || state.favorites.find(c => c.id === carId);
+    state.saleCity = city;
+    if (car) {
+      car.saleCity = city;
+      const isMsk = /москв|мск|питер|спб/i.test(city);
+      car.saleFork = isMsk ? '865 000 – 930 000 ₽ (запас +85 тыс. ₽)' : '815 000 – 875 000 ₽ (запас +35 тыс. ₽)';
+    }
+    saveState();
+    closeModal();
+    renderFeed();
+    showToast(`📍 Рынок города ${city} добавлен`);
+  }
+
+  function openWalletModal(needMore) {
+    const defVal = needMore ? Math.max(needMore, 800) : 800;
+    const grid = BONUS_STEPS.map(s => `<div class="bonus-card${s.hit ? ' hit' : ''}" onclick="setWalletInp(${s.pay})">
+      <div style="font-weight:700;font-size:14px;">${fmt(s.pay)} ₽</div>
+      <div class="bonus-tag">+${fmt(s.bonus)} ₽${s.hit ? ' ХИТ' : ' бонус'}</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:3px;">Итого: ${fmt(s.pay + s.bonus)} ₽</div>
+    </div>`).join('');
+    openModal('💳 Кошелёк ЮKassa (54-ФЗ)', `
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">Текущий баланс: <b style="color:var(--accent);">${fmt(state.balance)} ₽</b>${needMore ? ` · Не хватает: <b style="color:var(--orange);">${fmt(needMore)} ₽</b>` : ''}</div>
+      <div class="grid-2" style="margin-bottom:10px;">${grid}</div>
+      <input type="number" class="msg-input" id="walletInp" style="width:100%;" value="${defVal}" oninput="updateWalletHint()" />
+      <div id="walletHint" class="simple-box" style="font-size:12px;"></div>
+      <button class="pill-btn primary" style="width:100%;margin-top:8px;" onclick="payWallet()">Оплатить через ЮKassa</button>
+    `);
+    updateWalletHint();
+  }
+  function setWalletInp(val) {
+    document.getElementById('walletInp').value = val;
+    updateWalletHint();
+  }
+
+  function updateWalletHint() {
+    const val = Math.floor(Number(document.getElementById('walletInp').value) || 0);
+    const bonus = calcBonus(val);
+    const hint = document.getElementById('walletHint');
+    if (bonus > 0) {
+      hint.innerHTML = `К зачислению на баланс: <b style="color:var(--green);">${fmt(val + bonus)} ₽</b> (из них <b>+${fmt(bonus)} ₽</b> бонусом)`;
+    } else {
+      const diff = 800 - val;
+      hint.innerHTML = `К зачислению: <b>${fmt(val)} ₽</b>.${diff > 0 ? ` Добавьте ещё <b style="color:var(--accent);">${fmt(diff)} ₽</b>, чтобы получить +200 ₽ бонусом.` : ''}`;
+    }
+  }
+
+  function payWallet() {
+    const val = Math.floor(Number(document.getElementById('walletInp').value) || 0);
+    if (val < 25) { showToast('Минимальная сумма пополнения 25 ₽'); return; }
+    const bonus = calcBonus(val);
+    state.balance += (val + bonus);
+    saveState();
+    closeModal();
+    renderChrome();
+    showToast(`✅ Зачислено ${fmt(val + bonus)} ₽${bonus ? ' (+' + fmt(bonus) + ' ₽ бонус)' : ''}`);
+  }
+
+  function openAutotekaModal(carId) {
+    const car = state.history.find(c => c.id === carId) || state.favorites.find(c => c.id === carId);
+    if (!car) return;
+    const isPro = car.tariffId === 'pro' || car.tariffId === 'r_pro';
+    const price = (isPro && car.autotekaCount === 0) ? 0 : (isPro ? 75 : 100);
+    openModal('📄 Загрузить Автотеку', `
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">Принимаем только <b>PDF-файл Автотеки</b> или <b>скриншоты отчёта</b> (видео загружается в соседней кнопке «🎥 Обзор 360°»).</div>
+      <div class="simple-box">Стоимость разбора: <b>${price === 0 ? '0 ₽ (1-я включена в Профи)' : price + ' ₽'}</b></div>
+      <input type="file" id="autoFileInp" accept=".pdf,image/*" style="margin:8px 0;font-size:12px;width:100%;" />
+      <button class="pill-btn primary" style="width:100%;" onclick="runAutotekaDemo('${car.id}', ${price})">Проверить отчёт Автотеки</button>
+    `);
+  }
+
+  function runAutotekaDemo(carId, price) {
+    const car = state.history.find(c => c.id === carId) || state.favorites.find(c => c.id === carId);
+    if (!car) return;
+    if (price > 0 && state.balance < price) { closeModal(); openWalletModal(price - state.balance); return; }
+    if (price > 0) state.balance -= price;
+    car.autotekaDone = true;
+    car.autotekaCount += 1;
+    saveState();
+    closeModal();
+    renderFeed();
+    showToast('✅ Автотека проверена: скруток и залогов не найдено');
+  }
+  function openVideoModal(carId) {
+    const car = state.history.find(c => c.id === carId) || state.favorites.find(c => c.id === carId);
+    if (!car) return;
+    const isPro = car.tariffId === 'pro' || car.tariffId === 'r_pro';
+    const price = isPro ? 150 : 200;
+    openModal('🎥 Обзор 360° (видео от продавца)', `
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">Принимаем только видеоролики (кузов, пороги/днище, салон, звук холодного мотора). Из длинного ролика телефон сам вырежет до 18 кадров и 30 сек звука.</div>
+      <div class="simple-box">Стоимость разбора: <b>${price} ₽</b> · При темноте, шуме или браке <b>баланс не списывается (0 ₽)</b>.</div>
+      <input type="file" id="vidFileInp" accept="video/*" style="margin:8px 0;font-size:12px;width:100%;" />
       <div class="grid-2">
-        <div>
-          <div style="font-size:12px;font-weight:600;color:var(--green);">● Модель: ${card.mod}/10</div>
-          ${renderSegBar(card.mod, "g")}
-        </div>
-        <div>
-          <div style="font-size:12px;font-weight:600;color:var(--yellow);">● Экземпляр: ${card.ex}/10</div>
-          ${renderSegBar(card.ex, card.ex >= 7 ? "g" : (card.ex >= 5 ? "y" : "r"))}
-        </div>
+        <button class="pill-btn primary" onclick="runVideoDemo('${car.id}', ${price}, false)">Запустить анализ (${price} ₽)</button>
+        <button class="pill-btn" onclick="runVideoDemo('${car.id}', ${price}, true)">Тест брака (0 ₽)</button>
       </div>
-    </div>
-    <div class="facts-table">
-      <div style="font-size:12px;color:var(--muted);font-weight:600;">Факты и цифры</div>
-      ${card.facts.map(f => `<div class="fact-row"><span class="fact-k">${f[0]}</span><span class="fact-v">${f[1]}</span></div>`).join("")}
-    </div>
-    <div class="simple-box">
-      <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px;">Простыми словами</div>
-      <div style="font-size:13px;color:#e6eef8;">${card.simple}</div>
-    </div>
-    <button class="nav-pill full" onclick="compareOpen=!compareOpen;renderFeed();">
-      Полный разбор: Модель vs Экземпляр ${compareOpen ? "▴" : "▾"}
-    </button>
-    ${compareOpen ? `<div class="compare-box">
-      <b>Модель</b>
-      ${card.modPros.map(p => `<div style="color:var(--green);">+ ${p}</div>`).join("")}
-      ${card.modCons.map(m => `<div style="color:var(--red);">- ${m}</div>`).join("")}
-      <div style="margin-top:8px;"><b>Экземпляр</b></div>
-      ${card.exPros.map(p => `<div style="color:var(--green);">+ ${p}</div>`).join("")}
-      ${card.exCons.map(m => `<div style="color:var(--red);">- ${m}</div>`).join("")}
-    </div>` : ""}
-    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
-      <button class="nav-pill" ${hasPrev ? `onclick="stepCard(${globalIdx - 2})"` : "disabled style='opacity:0.4'"}>Назад</button>
-      <button class="nav-pill" ${hasNext ? `onclick="stepCard(${globalIdx})"` : "disabled style='opacity:0.4'"}>Далее</button>
-      <button class="nav-pill" onclick="viewMode='main';renderFeed();">На главную</button>
-    </div>`;
-}
-function stepCard(zeroIdx) {
-  curSectionIdx = Math.floor(zeroIdx / 5);
-  curCardIdx = zeroIdx % 5;
-  compareOpen = false;
-  renderFeed();
-}
+    `);
+  }
 
-function renderAllCardsView(rep, tObj) {
-  let list = [];
-  rep.sections.forEach((s, sIdx) => {
-    s.cards.forEach((c, cIdx) => {
-      const gIdx = sIdx * 5 + cIdx;
-      const unlocked = gIdx < tObj.count;
-      list.push(`<div class="sub-box" onclick="openCard(${sIdx},${cIdx},${unlocked})" style="cursor:pointer;opacity:${unlocked ? 1 : 0.5};">
-        <div class="sub-box-top"><span>${unlocked ? "" : "🔒 "}${gIdx + 1}. ${c.title}</span><span style="color:var(--accent);">${c.ex}/10 →</span></div>
-        <div style="font-size:12px;color:var(--muted);margin-top:3px;">${c.simple}</div>
-      </div>`);
-    });
-  });
-  return `<b style="font-size:15px;">Весь отчёт (${tObj.count}/20)</b>` + list.join("") +
-    `<button class="nav-pill full" onclick="viewMode='main';renderFeed();">🏠 На главную</button>`;
-}
-
-function renderResellerDash(rep, tObj) {
-  const visible = rep.resellerItems.slice(0, tObj.count);
-  const hasHigher = TARIFFS.reseller.some(x => x.price > tObj.price);
-  return `
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-      <div>
-        <a href="${rep.link}" target="_blank" style="color:#fff;font-weight:700;font-size:16px;text-decoration:none;">💼 ${rep.carTitle} ↗</a>
-        <div style="font-size:11.5px;color:var(--muted);">${rep.carSub}</div>
+  function runVideoDemo(carId, price, isBrak) {
+    const car = state.history.find(c => c.id === carId) || state.favorites.find(c => c.id === carId);
+    if (!car) return;
+    if (isBrak) {
+      const sellerMsg = 'Привет! На видео плохо видно пороги и слышно ветер. Можешь, пожалуйста, переснять 30 секунд со вспышкой и без музыки у капота? Хочу убедиться перед выездом.';
+      openModal('⚠️ Видео не подходит для анализа', `
+        <div class="simple-box" style="border-color:var(--green);"><b>Баланс не списан (0 ₽)</b><br>Причина: темно под порогами / посторонний шум заглушает мотор.</div>
+        <div style="font-size:12px;color:var(--text-muted);margin:6px 0;">Готовый текст продавцу:</div>
+        <div class="simple-box" style="font-size:12px;">${sellerMsg}</div>
+        <button class="pill-btn primary" style="width:100%;" onclick="copyTextAndClose(this)">📋 Скопировать текст продавцу</button>
+      `);
+      return;
+    }
+    if (state.balance < price) { closeModal(); openWalletModal(price - state.balance); return; }
+    state.balance -= price;
+    car.videoDone = true;
+    saveState();
+    showVideoResult(car);
+  }
+  function showVideoResult(car) {
+    renderChrome();
+    const followupBtn = !car.videoFollowupUsed
+      ? `<button class="pill-btn" style="width:100%;margin-top:8px;" onclick="useVideoFollowup('${car.id}')">➕ Дослать недостающий ракурс (0 ₽ в течение 24 ч)</button>`
+      : `<div style="font-size:11px;color:var(--green);margin-top:6px;">✅ Досылка ракурса учтена в разборе</div>`;
+    openModal('🎥 Результат Обзора 360°', `
+      <div class="verdict-box" style="margin-top:0;"><div class="verdict-top"><span style="color:var(--green);">МОЖНО ЕХАТЬ СМОТРЕТЬ</span><span>8/10</span></div>${segHtml(8, 10)}</div>
+      <div class="grid-2">
+        <div class="ind-card"><div class="ind-title">🛋️ Салон и пробег</div><div style="font-size:11px;color:var(--text-muted);">Руль и педали на ~140 тыс. км, Airbag на месте.</div></div>
+        <div class="ind-card"><div class="ind-title">🚗 Кузов и зазоры</div><div style="font-size:11px;color:var(--text-muted);">Окрас задней правой арки, зазоры ровные.</div></div>
+        <div class="ind-card"><div class="ind-title">🔦 Пороги и днище</div><div style="font-size:11px;color:var(--text-muted);">Пороги целые, поддомкратники без гнили.</div></div>
+        <div class="ind-card"><div class="ind-title">🔊 Мотор и выхлоп</div><div style="font-size:11px;color:var(--text-muted);">Холодный пуск ровный, без стуков и дыма.</div></div>
       </div>
-      <div style="color:var(--green);font-weight:700;font-size:15px;">${rep.carPrice}</div>
-    </div>
-    <div class="verdict-box ${rep.col}">
-      <div class="verdict-top"><span>${rep.verdict}</span><span>${rep.score}/10</span></div>
-      ${renderSegBar(rep.score, rep.col)}
-    </div>
-    ${visible.map(item => `<div class="sub-box"><div style="font-weight:700;font-size:12.5px;margin-bottom:2px;">${item[0]}</div><div style="font-size:12.5px;color:#dce4ee;">${item[1]}</div></div>`).join("")}
-    <div class="grid-2">
-      <button class="nav-pill" onclick="attachToReport('${rep.id}')">📄 Автотека</button>
-      <button class="nav-pill" onclick="copyReport('${rep.id}')">📋 Копировать всё</button>
-      <button class="nav-pill primary" onclick="toggleFav('${rep.id}')">${rep.isFav ? "⭐ В избранном" : "☆ В избранное"}</button>
-      ${hasHigher ? `<button class="nav-pill" style="border-color:var(--accent);" onclick="activateUpgrade('${rep.id}')">⬆️ Сменить тариф</button>` : `<button class="nav-pill" onclick="openModal('tariffsModal')">ℹ️ О тарифах</button>`}
-    </div>`;
-}
-
-function toggleFav(repId) {
-  const rep = state.reports.find(r => r.id === repId);
-  if (!rep) return;
-  if (!rep.isFav && state.reports.filter(r => r.isFav).length >= API_CONFIG.maxFavorites) {
-    return alert("В Избранном максимум 50 машин. Удалите любую старую запись, чтобы освободить место.");
+      <div class="simple-box"><b>Простыми словами:</b> Криминала на видео не видно — смело выезжайте на осмотр с торгом 35–40 тыс. ₽ за арку и резину.</div>
+      ${followupBtn}
+    `);
   }
-  rep.isFav = !rep.isFav;
-  saveState();
-  renderFeed();
-}
 
-function jumpToReport(repId) {
-  closeModals();
-  state.activeReportId = repId;
-  viewMode = "main";
-  upgradeTargetId = null;
-  saveState();
-  renderFeed();
-  setTimeout(() => { const el = document.getElementById("card_" + repId); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
-}
-
-function activateUpgrade(repId) { upgradeTargetId = (upgradeTargetId === repId) ? null : repId; renderTariffDock(); }
-
-function attachToReport(repId) {
-  const rep = state.reports.find(r => r.id === repId);
-  if (!rep) return;
-  const isPro = (rep.tariffId === "b_pro" || rep.tariffId === "r_pro");
-  const cost = (isPro && rep.freeAutotekaLeft > 0) ? 0 : 100;
-  if (state.balance < cost) return openModal("payModal");
-  if (!confirm(`Прикрепить Автотеку для ${rep.carTitle}? Стоимость: ${cost} ₽`)) return;
-  state.balance -= cost;
-  if (cost === 0) rep.freeAutotekaLeft = 0;
-  rep.attach = { type: "autoteka_ok", label: "PDF Автотека (чистая)" };
-  if (rep.role === "buyer") rep.sections[3].cards[3].simple = "База проверена (PDF Автотека): 3 владельца, пробег подтверждён, ДТП и запретов нет.";
-  else rep.resellerItems[16][1] = "Проверено (PDF Автотека): расхождений по пробегу и VIN нет.";
-  saveState();
-  renderFeed();
-}
-
-function copyReport(repId) {
-  const rep = state.reports.find(r => r.id === repId);
-  if (!rep) return;
-  const txt = `${rep.carTitle} (${rep.score}/10)\n${rep.link}\n\n` + rep.resellerItems.map(x => `${x[0]}: ${x[1]}`).join("\n");
-  navigator.clipboard?.writeText(txt);
-  alert("Весь отчёт скопирован!");
-}
-
-function openModal(id) {
-  if (id === "tariffsModal") renderTariffPreviews("modalTariffsGrid");
-  if (id === "favModal") {
-    const favs = state.reports.filter(r => r.isFav);
-    document.getElementById("favList").innerHTML = favs.length ? favs.map(r => `<div class="mini-hist" onclick="jumpToReport('${r.id}')"><div style="display:flex;justify-content:space-between;"><b>⭐ ${r.carTitle}</b><span style="color:var(--accent);font-size:11px;">Перейти ↑</span></div><div style="font-size:11.5px;color:var(--muted);">${r.score}/10 · ${r.shortVerdict}</div></div>`).join("") : `<div style="color:var(--muted);text-align:center;padding:12px;">Список избранного пуст</div>`;
+  function useVideoFollowup(carId) {
+    const car = state.history.find(c => c.id === carId) || state.favorites.find(c => c.id === carId);
+    if (!car) return;
+    car.videoFollowupUsed = true;
+    saveState();
+    showVideoResult(car);
+    showToast('✅ Бесплатная досылка ракурса добавлена');
   }
-  if (id === "payModal") calcTopup();
-  document.getElementById(id).classList.add("open");
-}
-function closeModals() { document.querySelectorAll(".modal-bg").forEach(m => m.classList.remove("open")); }
 
-function setSimAttach(type, label) { pendingAttach = { type, label }; showAttachBar(); closeModals(); }
-function handleRealFile(inp) { if (inp.files?.length) { const f = inp.files[0]; setSimAttach(f.name.toLowerCase().endsWith(".pdf") ? "autoteka_ok" : "photos_ok", f.name); } }
-function showAttachBar() { const b = document.getElementById("attachBar"); b.style.display = "flex"; document.getElementById("attachLabel").textContent = "📎 " + pendingAttach.label; }
-function clearAttach() { pendingAttach = null; document.getElementById("attachBar").style.display = "none"; }
+  function openFavModal() {
+    if (!state.favorites.length) { openModal('⭐ Избранное (0/50)', '<div style="color:var(--text-muted);">Пока пусто. Нажмите «☆ В избранное» внутри любого отчёта.</div>'); return; }
+    const rows = state.favorites.map(f => `<div class="mini-card" style="margin-bottom:6px;" onclick="closeModal();selectCar('${f.id}')">
+      <div><b>${f.title}</b><div style="font-size:11px;color:var(--text-muted);">${f.city} · ${f.opts}/${f.maxOpts}</div></div>
+      <div style="color:var(--accent);font-weight:700;">Открыть ▸</div>
+    </div>`).join('');
+    openModal(`⭐ Избранное (${state.favorites.length}/50)`, rows);
+  }
 
-function fillPreset(kind) {
-  const inp = document.getElementById("msgInput");
-  clearAttach();
-  if (kind === "good") inp.value = "https://avito.ru";
-  if (kind === "vin") { inp.value = "https://auto.ru"; setSimAttach("autoteka_vin", "PDF Автотека (ПОДМЕНА VIN!)"); }
-  if (kind === "closed") inp.value = "https://avito.ru";
-}
+  function openTariffsModal() {
+    const list = TARIFFS[state.role];
+    const items = list.map(t => `<div class="simple-box" style="margin-bottom:6px;"><b>${t.name} — ${t.price} ₽</b> (${t.opts}/${t.maxOpts})<br><span style="font-size:12px;color:var(--text-muted);">${t.desc}</span></div>`).join('');
+    openModal(`ℹ️ Тарифы (${state.role === 'self' ? 'Для себя' : 'Перекуп'})`, items);
+  }
 
-function calcTopup() {
-  const amt = Math.max(75, parseInt(document.getElementById("topupInput").value || "0", 10));
-  const cars = Math.floor(amt / 75);
-  let disc = cars >= 20 ? 25 : (cars >= 15 ? 20 : (cars >= 10 ? 15 : (cars >= 5 ? 10 : (cars >= 3 ? 5 : 0))));
-  document.getElementById("topupInfo").innerHTML = `Зачислится на баланс: <b>${amt} ₽</b><br>Ориентир: ~${cars} авто (скидка <b>${disc}%</b>)<br>К оплате ЮKassa: <b>${Math.round(amt * (1 - disc / 100))} ₽</b>`;
-}
-function applyTopup() { state.balance += Math.max(75, parseInt(document.getElementById("topupInput").value || "0", 10)); saveState(); closeModals(); }
+  function openAllReport(carId) {
+    const car = state.history.find(c => c.id === carId) || state.favorites.find(c => c.id === carId);
+    if (!car) return;
+    let list = '';
+    let n = 0;
+    SELF_SECTIONS.forEach(s => s.cards.forEach(card => {
+      n++;
+      list += `<div style="padding:5px 0;border-bottom:1px solid var(--border);font-size:12px;">${n <= car.opts ? '✅' : '🔒'} <b>${n}. ${card.name}:</b> ${n <= car.opts ? card.simple : 'Закрыто на текущем тарифе'}</div>`;
+    }));
+    openModal(`📋 Весь отчёт (${car.opts}/${car.maxOpts})`, list);
+  }
 
-function resetDemo() {
-  if (!confirm("Сбросить тестовый баланс (3 000 ₽), историю и бесплатные попытки?")) return;
-  localStorage.removeItem(STORAGE_KEY);
-  state = defaultState();
-  viewMode = "main";
-  saveState();
-  renderTariffPreviews("welcomeTariffs");
+  function handleFileSelect(ev) {
+    const file = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (!file) return;
+    const car = getActiveCar();
+    if (!car) { showToast('Сначала отправьте ссылку на автомобиль'); return; }
+    if (file.type && file.type.startsWith('video/')) openVideoModal(car.id);
+    else openAutotekaModal(car.id);
+  }
+
+  function resetDemo() {
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
+  }
+
+  loadState();
   renderFeed();
-}
-
-window.Telegram?.WebApp?.ready();
-window.Telegram?.WebApp?.expand();
-saveState();
-renderTariffPreviews("welcomeTariffs");
-renderFeed();
 </script>
 </body>
 </html>
