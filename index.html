@@ -1,869 +1,576 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>АвтоПодбор Эксперт</title>
-  <script src="https://telegram.org"></script>
-  <style>
-    :root {
-      --bg-app: #17212b; --bg-card: #1e2c3a; --bg-card-inner: #15202b;
-      --bg-btn: #243447; --bg-btn-hover: #2d4057; --bg-blue-box: #182b3e;
-      --border-subtle: rgba(255, 255, 255, 0.08); --border-blue: rgba(59, 130, 246, 0.35);
-      --text-main: #f3f6f9; --text-muted: #8b9bb0; --accent-blue: #3b82f6;
-      --c-red: #ef4444; --c-yellow: #f59e0b; --c-green: #10b981;
-      --c-blue: #3b82f6; --c-purple: #a855f7; --c-gray: #64748b;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--bg-app); color: var(--text-main); line-height: 1.45; font-size: 14px; padding-bottom: 24px; overflow-x: hidden; }
-    .container { max-width: 480px; margin: 0 auto; padding: 12px; }
-    .header { display: flex; align-items: center; justify-content: space-between; padding: 4px 2px 12px; }
-    .brand { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-    .brand-icon { width: 32px; height: 32px; border-radius: 50%; background: #233547; display: flex; align-items: center; justify-content: center; font-size: 16px; }
-    .brand-title { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 6px; }
-    .bot-badge { background: #2b5278; color: #93c5fd; font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 6px; }
-    .quota-badge { background: #2563eb; padding: 6px 12px; border-radius: 14px; font-size: 12px; font-weight: 600; color: #fff; cursor: pointer; }
-    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
-    .car-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
-    .car-title { font-size: 18px; font-weight: 700; }
-    .car-price { font-size: 17px; font-weight: 700; color: #38bdf8; white-space: nowrap; }
-    .car-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
-    .verdict-box { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; }
-    .verdict-box.green { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.35); }
-    .verdict-box.red { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.35); }
-    .verdict-row { display: flex; justify-content: space-between; align-items: center; font-weight: 700; margin-bottom: 6px; }
-    .seg-bar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; height: 5px; }
-    .seg { background: rgba(255, 255, 255, 0.12); border-radius: 2px; }
-    .seg.active.red { background: var(--c-red); }
-    .seg.active.yellow { background: var(--c-yellow); }
-    .seg.active.green { background: var(--c-green); }
-    .seg.active.blue { background: var(--c-blue); }
-    .seg.active.purple { background: var(--c-purple); }
-    .summary-item { display: flex; gap: 8px; margin-bottom: 10px; font-size: 13px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
-    .dot.green { background: var(--c-green); }
-    .dot.yellow { background: var(--c-yellow); }
-    .dot.red { background: var(--c-red); }
-    .dot.blue { background: var(--c-blue); }
-    .dot.purple { background: var(--c-purple); }
-    .dot.gray { background: var(--c-gray); }
-    .lbl-green { color: #34d399; font-weight: 600; }
-    .lbl-yellow { color: #fbbf24; font-weight: 600; }
-    .lbl-blue { color: #60a5fa; font-weight: 600; }
-    .group-bars { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 10px; }
-    .gbar-item { cursor: pointer; }
-    .gbar-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
-    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-    .btn { background: var(--bg-btn); color: var(--text-main); border: 1px solid var(--border-subtle); border-radius: 20px; padding: 11px 12px; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; }
-    .btn:active { background: var(--bg-btn-hover); transform: scale(0.99); }
-    .btn-full { width: 100%; margin-top: 8px; }
-    .btn-primary { background: #2563eb; border-color: #3b82f6; color: #fff; }
-    .btn-nav-row { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; margin-top: 12px; }
-    .mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-    .mini-card { background: var(--bg-card-inner); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 9px; cursor: pointer; }
-    .mini-card-title { font-size: 12px; font-weight: 700; text-align: center; margin-bottom: 6px; }
-    .mini-scores { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 5px; }
-    .mini-bars-dual { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .card-meta-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .breadcrumb { font-size: 12px; color: var(--text-muted); }
-    .card-h1 { font-size: 17px; font-weight: 700; }
-    .imp-badge { padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; border: 1px solid; }
-    .imp-blue { background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.4); color: #60a5fa; }
-    .imp-yellow { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.4); color: #fbbf24; }
-    .imp-red { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.4); color: #f87171; }
-    .dual-score-box { background: var(--bg-card-inner); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .ds-head { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
-    .facts-box { background: var(--bg-card-inner); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; }
-    .box-label { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; font-weight: 600; }
-    .fact-row { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 13px; border-bottom: 1px solid rgba(255,255,255,0.03); }
-    .fact-row:last-child { border-bottom: none; }
-    .fact-k { color: var(--text-muted); }
-    .fact-v { font-weight: 600; text-align: right; }
-    .simple-box { background: var(--bg-blue-box); border: 1px solid var(--border-blue); border-radius: 12px; padding: 11px 12px; margin-bottom: 12px; }
-    .simple-title { color: #60a5fa; font-weight: 700; font-size: 13px; margin-bottom: 4px; }
-    .acc-btn { width: 100%; background: var(--bg-btn); border: 1px solid var(--border-subtle); color: var(--text-main); padding: 11px; border-radius: 20px; font-weight: 600; font-size: 13px; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 6px; }
-    .acc-body { display: none; background: var(--bg-card-inner); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 12px; margin-top: 8px; }
-    .acc-body.open { display: block; }
-    .acc-sec-title { font-weight: 700; font-size: 13px; margin: 8px 0 6px; color: #e2e8f0; }
-    .acc-sec-title:first-child { margin-top: 0; }
-    .pm-item { display: flex; gap: 8px; font-size: 13px; margin-bottom: 6px; }
-    .pm-plus { color: var(--c-green); font-weight: 700; }
-    .pm-minus { color: var(--c-red); font-weight: 700; }
-    .chk-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border-subtle); cursor: pointer; }
-    .chk-item input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--c-green); }
-    .msg-box { background: #0f172a; border: 1px dashed #475569; border-radius: 10px; padding: 12px; font-size: 13px; color: #e2e8f0; margin-bottom: 10px; white-space: pre-line; }
-    .matrix-group-title { font-size: 13px; font-weight: 700; color: #60a5fa; margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.4px; }
-    .matrix-row { background: var(--bg-card-inner); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 10px; margin-bottom: 6px; cursor: pointer; }
-    .matrix-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-    .matrix-name { font-weight: 700; font-size: 13px; }
-    .matrix-score { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
-    .matrix-desc { font-size: 12px; color: var(--text-muted); }
-    textarea.input-area { width: 100%; min-height: 100px; background: var(--bg-card-inner); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 10px; color: var(--text-main); font-family: inherit; font-size: 13px; margin: 8px 0; resize: vertical; }
-    .file-drop { display: block; background: var(--bg-card-inner); border: 1px dashed rgba(59, 130, 246, 0.5); border-radius: 12px; padding: 12px; text-align: center; color: #93c5fd; font-size: 13px; font-weight: 600; cursor: pointer; margin: 8px 0; }
-    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #10b981; color: #064e3b; font-weight: 700; padding: 8px 16px; border-radius: 20px; font-size: 13px; display: none; z-index: 999; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>АвтоПодбор Эксперт</title>
+<script src="https://telegram.org"></script>
+<style>
+  :root {
+    --bg: #17212b;
+    --card: #242f3d;
+    --card-inner: #1c2530;
+    --btn: #2b3847;
+    --btn-hover: #354557;
+    --accent: #3b82f6;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --border: rgba(255,255,255,0.08);
+    --c-red: #ef4444;
+    --c-yellow: #f59e0b;
+    --c-green: #10b981;
+    --c-blue: #3b82f6;
+    --c-purple: #a855f7;
+    --c-gray: #4b5563;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    height: 100%;
+    overflow: hidden;
+  }
+  body.allow-scroll {
+    height: auto;
+    min-height: 100%;
+    overflow-y: auto;
+  }
+  #app {
+    max-width: 480px;
+    margin: 0 auto;
+    height: 100dvh;
+    padding: 8px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  body.allow-scroll #app {
+    height: auto;
+    min-height: 100dvh;
+    justify-content: flex-start;
+    gap: 8px;
+    padding-bottom: 18px;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .brand { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .brand-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .limit-badge {
+    font-size: 11px; font-weight: 600; color: #93c5fd;
+    background: rgba(59,130,246,0.14); border: 1px solid rgba(59,130,246,0.3);
+    padding: 3px 8px; border-radius: 999px;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 9px 11px; flex-shrink: 0;
+  }
+  .car-title-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .car-title { font-size: 16px; font-weight: 700; color: var(--text); text-decoration: none; }
+  a.car-title:hover, a.car-title:active { color: #60a5fa; text-decoration: underline; }
+  .car-price { font-size: 15px; font-weight: 700; color: #34d399; white-space: nowrap; }
+  .car-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .verdict-box {
+    margin-top: 7px; padding: 6px 8px; border-radius: 9px;
+    background: var(--card-inner); border: 1px solid var(--border);
+  }
+  .verdict-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .verdict-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+  .verdict-score { font-size: 12px; font-weight: 700; }
+  .seg-bar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; height: 6px; }
+  .seg { border-radius: 2px; background: var(--c-gray); opacity: 0.25; }
+  .seg.on { opacity: 1; }
+  .summary-list { margin-top: 7px; display: flex; flex-direction: column; gap: 4px; }
+  .sum-item { font-size: 11.5px; line-height: 1.28; color: #e5e7eb; }
+  .sum-item b { color: #93c5fd; font-weight: 600; }
+  .groups-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 7px; }
+  .g-mini {
+    background: var(--card-inner); border: 1px solid var(--border);
+    border-radius: 8px; padding: 5px 7px;
+  }
+  .g-mini-top { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 600; margin-bottom: 3px; }
+  .g-mini-bar { height: 4px; border-radius: 99px; background: rgba(255,255,255,0.1); overflow: hidden; }
+  .g-mini-fill { height: 100%; border-radius: 99px; }
+
+  .nav-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex-shrink: 0; }
+  .btn {
+    background: var(--btn); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 8px; font-size: 12px; font-weight: 600;
+    cursor: pointer; text-align: center; display: flex; align-items: center;
+    justify-content: center; gap: 5px; min-height: 36px; line-height: 1.15;
+  }
+  .btn:active { background: var(--btn-hover); transform: scale(0.99); }
+  .btn.full { grid-column: 1 / -1; }
+  .btn.primary { background: var(--accent); border-color: transparent; color: #fff; }
+  .btn.home-btn { background: #1e293b; border-color: rgba(148,163,184,0.25); color: #cbd5e1; }
+  .sec-desc {
+    font-size: 12px; line-height: 1.38; color: #e5e7eb;
+    margin-top: 7px; padding: 7px 9px; border-radius: 9px;
+    background: var(--card-inner); border: 1px solid var(--border);
+  }
+  .mini-cards-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 7px; }
+  .m-card {
+    background: var(--card-inner); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 8px; cursor: pointer;
+  }
+  .m-card-title { font-size: 11px; font-weight: 600; color: var(--text); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-card-scores { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); }
+  .badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; text-transform: uppercase; }
+  .b-crit { background: rgba(239,68,68,0.18); color: #fca5a5; }
+  .b-imp { background: rgba(245,158,11,0.18); color: #fcd34d; }
+  .b-base { background: rgba(59,130,246,0.18); color: #93c5fd; }
+  .dual-scale { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 7px; }
+  .ds-box { background: var(--card-inner); border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; }
+  .ds-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; margin-bottom: 4px; }
+  .facts-box {
+    margin-top: 7px; background: var(--card-inner); border: 1px solid var(--border);
+    border-radius: 9px; padding: 6px 9px; flex: 1; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .fact-row { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .fact-row:last-child { border-bottom: none; }
+  .fact-k { color: var(--muted); }
+  .fact-v { color: var(--text); font-weight: 600; text-align: right; }
+  .plain-box { margin-top: 7px; font-size: 12px; line-height: 1.32; color: #e5e7eb; background: rgba(59,130,246,0.08); border-left: 3px solid var(--accent); padding: 6px 8px; border-radius: 6px; }
+  .acc-btn { margin-top: 7px; width: 100%; background: var(--btn); border: 1px solid var(--border); color: #93c5fd; border-radius: 9px; padding: 7px 10px; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  .acc-body { display: none; margin-top: 7px; background: var(--card-inner); border: 1px solid var(--border); border-radius: 9px; padding: 9px; font-size: 12px; line-height: 1.42; color: #e5e7eb; }
+  .acc-body.open { display: block; }
+  .acc-sec-title { font-weight: 700; color: #60a5fa; margin: 6px 0 3px; font-size: 12.5px; }
+  .acc-sec-title:first-child { margin-top: 0; }
+  textarea, input[type="text"] {
+    width: 100%; background: var(--card-inner); border: 1px solid var(--border);
+    color: var(--text); border-radius: 9px; padding: 8px 10px; font-size: 12.5px; font-family: inherit;
+  }
+  textarea { resize: none; height: 95px; }
+  .chk-item { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; padding: 6px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .chk-item:last-child { border-bottom: none; }
+  .report-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--border); font-size: 12px; cursor: pointer; }
+</style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <div class="brand" onclick="goHome()">
-        <div class="brand-icon">🚘</div>
-        <div class="brand-title">АвтоПодбор Эксперт <span class="bot-badge">бот</span></div>
+<div id="app"></div>
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+const state = {
+  screen: 'home',
+  groupIdx: 0,
+  cardIdx: 0,
+  parentScreen: { type: 'home' },
+  accOpen: false,
+  freeQuota: { used: 0, total: 1 },
+  checks: [false, false, false, false],
+  loading: false,
+  data: {
+    car_title: "Skoda Octavia, 2013 г.",
+    car_price: "685 000 ₽",
+    car_url: "https://avito.ru",
+    car_subtitle: "1.6 MPI (102 л.с.) • АКПП (Aisin) • 184 000 км • 3 владельца",
+    has_autoteka: false,
+    verdict_score: 7,
+    verdict_badge: "Рекомендуется с торгом",
+    summary: {
+      plus: "Надёжный связочный ресурс: чугунный атмосферник BSE 1.6 и классический 6-ступенчатый автомат Aisin без турбины и DSG.",
+      risk: "Возрастные очаги коррозии по кромкам арок и порогов (оцинковка VAG после 10 лет сдаётся на сколах), возможный масложор колец.",
+      deal: "Брать при подтверждении живой компрессии, отсутствии пинков АКПП на горячую и торге минимум на 35–45 тыс. ₽."
+    },
+    groups: [
+      { id: 0, title: "Обзор и вердикт", score: 7, range:, desc: "Экземпляр интересен за счёт самой живучей технической связки в линейке Octavia A5 (1.6 BSE + классический автомат Aisin), адекватной рыночной цены и прозрачной истории владения. Главная зона внимания при выезде — состояние кузова по низу (пороги, арки, стык крыльев) и реальный пробег по блокам." },
+      { id: 1, title: "Цена и расходы", score: 7, range:, desc: "Цена на 5% ниже медианного рынка по региону, что оставляет запас под обязательное послепокупочное ТО. Ликвидность модификации с классическим автоматом остаётся максимальной на вторичке, а стоимость запчастей и обслуживания одна из самых низких в C-классе." },
+      { id: 2, title: "Техника и узлы", score: 8, range:, desc: "Силовой агрегат BSE 1.6 прост конструктивно, не боится 92-го бензина и легко проходит 350+ тыс. км при замене масла раз в 8 тыс. км. Коробка Aisin 09G критична к перегревам и чистоте масла — на осмотре обязателен тест-драйв после полного прогрева." },
+      { id: 3, title: "Осмотр и сделка", score: 6, range:, desc: "Без отчёта Автотеки и замера толщиномером есть риск скрытых расчётов по страховым или скрученного пробега. Перед передачей задатка необходимо прочитать блоки ЭБУ на ошибки и пробег в АКПП, а также загнать машину на подъёмник." }
+    ],
+
+    cards: [
+      { id: 1, group: 0, title: "Об авто", imp: "Базово", mScore: 8, eScore: 7,
+        facts: [["Поколение", "A5 (FL) рестайлинг"], ["Кузов", "Лифтбек, 5 дверей"], ["Двигатель / КПП", "1.6 BSE (102 л.с.) / АКПП-6"], ["Привод / Руль", "Передний / Левый"], ["Сборка", "Калуга (РФ), ПТС оригинал"]],
+        plain: "Практичный семейный лифтбек с огромным багажником 560 л и самой надёжной парой мотора и автомата в линейке.",
+        fullModel: "+ Эталонная эргономика салона, огромный багажник-лифтбек и крепкая энергоёмкая подвеска.\n- Скромная динамика разгона на трассе (14.1 сек до 100 км/ч) из-за 8-клапанного мотора.",
+        fullInstance: "+ Самая востребованная комплектация с классическим гидротрансформатором вместо проблемной DSG.\n- Возраст 13 лет требует обязательной ревизии тормозных магистралей, сайлентблоков и электрики дверей." },
+      { id: 2, group: 0, title: "Оценка продавца", imp: "Важно", mScore: 7, eScore: 6,
+        facts: [["Тип продавца", "Частное лицо"], ["Срок владения", "Около 3.5 лет (по тексту)"], ["Описание", "Информативное, без воды"], ["Фотографии", "Информативные, 12 ракурсов"], ["История в профиле", "Без признаков перекупа"]],
+        plain: "Продавец похож на реального собственника, но отсутствие VIN в открытом доступе требует проверки документов на месте.",
+        fullModel: "+ Массовая модель часто продаётся реальными семьями после 3–5 лет спокойной эксплуатации.\n- Высокий спрос привлекает перекупщиков, маскирующихся под собственников.",
+        fullInstance: "+ Честное описание с упоминанием мелких возрастных нюансов по кузову и планового ТО.\n- Номера и VIN скрыты в объявлении — нужно запросить перед выездом для пробивки." },
+      { id: 3, group: 0, title: "Юридическая чистота", imp: "Критично", mScore: 7, eScore: 5,
+        facts: [["ПТС", "Оригинал, 3 записи"], ["Залоги / ФНП", "Не проверено (нужен VIN)"], ["Ограничения ГИБДД", "Не проверено без базы"], ["Штрафы / Аресты", "Требуется сверка СТС"], ["Маркировка VIN", "Стакан + дубль на стойке"]],
+        plain: "Без отчёта Автотеки юридический статус не подтверждён — перед задатком обязательна сверка VIN по базам ГИБДД и ФНП.",
+        fullModel: "+ Читаемый и защищённый от коррозии номер кузова на правой чашке под капотом.\n- Возрастные авто чаще попадают под аресты приставов за неоплаченные штрафы или долги.",
+        fullInstance: "+ Заявлен оригинальный ПТС и 3 собственника за 13 лет, что является нормой для этого года.\n- Автотека ещё не загружена — риск скрытых запретов на регдействия сохраняется до проверки." },
+      { id: 4, group: 0, title: "Пробег и скрутка", imp: "Критично", mScore: 6, eScore: 6,
+        facts: [["Заявленный пробег", "184 000 км"], ["Средний за год", "~14 150 км/год"], ["Состояние руля/сидений", "Соответствует 180–210 тыс."], ["Дубли в блоках", "Пишется в ЭБУ и АКПП"], ["Риск коррекции", "Средний (типично для VAG)"]],
+        plain: "Цифра 184 тыс. км выглядит правдоподобно для 13 лет, но на VAG пробег легко правится в приборке — нужен сканер.",
+        fullModel: "+ Мотор 1.6 BSE спокойно ходит 350–400 тыс. км, поэтому пробег около 200 тыс. для него не приговор.\n- Пробег на панели приборов скручивается за 5 минут дешёвым шнурком.",
+        fullInstance: "+ Износ боковины водительского кресла и накладок педалей визуально бьётся с заявленными 184 тыс. км.\n- Без чтения моточасов в блоке двигателя и пробега в АКПП есть вероятность отмотки 40–60 тыс. км." },
+      { id: 5, group: 0, title: "ДТП и кузов", imp: "Критично", mScore: 7, eScore: 6,
+        facts: [["Оцинковка кузова", "Двусторонняя гальваническая"], ["Больные места", "Кромки арок, пороги, крышка"], ["Зазоры на фото", "Ровные по дверям и капоту"], ["Оттенок деталей", "Без явного разнотона"], ["Остекление", "Требует сверки маркировок"]],
+        plain: "Силовая геометрия по фото ровная, но возрастные сколы на порогах и арках у Octavia A5 почти всегда требуют локального окраса.",
+        fullModel: "+ Крепкий металл и заводская оцинковка отлично держат удар и долго сопротивляются сквозной ржавчине.\n- Пескоструй в зоне стыка передних крыльев с порогами и рамка лобового стекла — слабые места.",
+        fullInstance: "+ На фото отсутствуют перекосы зазоров бамперов и крыльев, фары одинакового износа.\n- Косметические окрасы за 13 лет практически неизбежны — нужен замер толщиномером." },
+      { id: 6, group: 0, title: "Итоговый вердикт", imp: "Критично", mScore: 8, eScore: 7,
+        facts: [["Общий рейтинг", "7.0 из 10 (Хорошо)"], ["Соотношение цена/сост.", "Выгоднее 70% рынка"], ["Главный козырь", "1.6 MPI + Aisin 09G"], ["Главный стоп-фактор", "Гнилые пороги / пинки АКПП"], ["Стратегия покупки", "Осмотр с эндоскопом + торг"]],
+        plain: "Один из самых разумных вариантов в бюджете до 700 тыс. ₽: стоит ехать на осмотр в первую очередь после проверки VIN.",
+        fullModel: "+ Лучшая ремонтопригодность в классе: любую запчасть можно купить в наличии в любом городе РФ.\n- Морально устаревший интерьер и простая шумоизоляция колесных арок.",
+        fullInstance: "+ Удачное сочетание прозрачной цены, надёжного автомата и адекватного пробега.\n- Окончательное решение принимать только после загрузки Автотеки и диагностики на подъёмнике." },
+      { id: 7, group: 1, title: "Цена", imp: "Важно", mScore: 7, eScore: 7,
+        facts: [["Цена в объявлении", "685 000 ₽"], ["Средний рынок РФ", "710 000 – 745 000 ₽"], ["Отклонение от рынка", "-5% (ниже медианы)"], ["Нижний порог живых", "650 000 ₽"], ["Верхний порог рынка", "820 000 ₽"]],
+        plain: "Цена честная и находится чуть ниже середины рынка — зазор в 35–50 тыс. ₽ позволит перекрыть базовое ТО.",
+        fullModel: "+ Octavia A5 с автоматом держит цену лучше большинства корейских и французских одноклассников.\n- Перегретый рынок заставляет продавцов просить 750+ тыс. даже за уставшие экземпляры.",
+        fullInstance: "+ Стартовый ценник 685 тыс. ₽ привлекателен и не выглядит подозрительно дешёвым.\n- Есть аргументированный запас для торга на мелкие возрастные дефекты кузова и ходовой." },
+      { id: 8, group: 1, title: "Ликвидность", imp: "Базово", mScore: 9, eScore: 8,
+        facts: [["Срок продажи на рынке", "7–14 дней по рынку"], ["Спрос в классе", "Максимальный (топ-3 C-класса)"], ["Потеря цены за год", "Минимальная (3–5%)"], ["Целевая аудитория", "Семьи, такси, первый авто"], ["Влияние АКПП", "+40% к скорости продажи"]],
+        plain: "Живую Octavia на классическом автомате можно продать за 1–2 недели без существенной потери в деньгах.",
+        fullModel: "+ Сочетание 1.6 атмосферника и классического автомата считается эталоном надёжности на вторичном рынке РФ.\n- Экземпляры со сквозной коррозией порогов резко теряют в привлекательности для покупателей.",
+        fullInstance: "+ Светлый практичный кузов-лифтбек и безаварийная геометрия обеспечат быстрый выход из сделки через 2–3 года.\n- Важно сохранить оригинальный ПТС и заказ-наряды на обслуживание АКПП." },
+      { id: 9, group: 1, title: "Потенциальные вложения", imp: "Критично", mScore: 6, eScore: 6,
+        facts: [["Базовое ТО (масла/фильтра)", "14 000 – 18 000 ₽"], ["Комплект ГРМ + помпа", "16 000 – 22 000 ₽"], ["Частичная замена в АКПП", "12 000 – 15 000 ₽"], ["Ревизия подвески", "15 000 – 25 000 ₽"], ["Резерв на кузов (сколы)", "15 000 – 20 000 ₽"]],
+        plain: "Сразу после покупки заложите 45–60 тыс. ₽ на замену всех жидкостей, ремня ГРМ и мелкий ремонт ходовой.",
+        fullModel: "+ Огромный выбор качественных аналогов (Lemforder, INA, Mann) по доступным ценам.\n- Ремонт гидроблока АКПП Aisin при запущенном масле обходится в 55–80 тыс. ₽.",
+        fullInstance: "+ Если ремень ГРМ менялся более 50 тыс. км назад, менять его нужно в первую неделю после покупки.\n- Требуется проверка состояния сайлентблоков задней многорычажной подвески." },
+      { id: 10, group: 1, title: "Стоимость владения", imp: "Базово", mScore: 8, eScore: 8,
+        facts: [["Транспортный налог", "~2 550 ₽ / год (102 л.с.)"], ["ОСАГО (средний КБМ)", "6 500 – 9 500 ₽ / год"], ["Расход АИ-92 / АИ-95", "9.5 л город / 6.8 л трасса"], ["Плановое ТО (раз в 8 тыс.)", "7 500 – 9 500 ₽"], ["Доступность запчастей", "10/10 (всё в наличии)"]],
+        plain: "Очень бюджетный в содержании автомобиль: низкий налог, разрешение на 92-й бензин и дешёвые расходники.",
+        fullModel: "+ Двигатель 1.6 BSE официально допускает использование бензина АИ-92 и не имеет дорогих форсунок/ТНВД.\n- Многорычажная задняя подвеска требует внимания раз в 70–90 тыс. км (дороже балки).",
+        fullInstance: "+ Налоговая ставка до 105 л.с. делает ежегодные обязательные платежи минимальными.\n- При спокойной езде расходы на содержание не превысят 6–8 тыс. ₽ в месяц с учётом топлива." },
+      { id: 11, group: 1, title: "Возможный торг", imp: "Важно", mScore: 7, eScore: 7,
+        facts: [["Реалистичный торг", "35 000 – 45 000 ₽ (5–6%)"], ["Целевая цена покупки", "640 000 – 650 000 ₽"], ["Аргумент №1", "Возрастная коррозия арок"], ["Аргумент №2", "Замена ГРМ и масла АКПП"], ["Аргумент №3", "Износ резины / тормозов"]],
+        plain: "Продавцы Skoda A5 охотно уступают 35–45 тыс. ₽ у капота при предъявлении списка предстоящего ТО и замеров ЛКП.",
+        fullModel: "+ На возрастных авто всегда есть объективные поводы для торга: сколы, запотевания, износ тормозных дисков.\n- Из-за высокого спроса продавец не станет скидывать 100 тыс. ₽ без критических дефектов.",
+        fullInstance: "+ Начинать торг лучше с отметки 635 тыс. ₽, опираясь на необходимость обслуживания автомата и ГРМ.\n- Компромиссная цена сделки в районе 645 тыс. ₽ будет максимально выгодной." },
+      { id: 12, group: 2, title: "Двигатель", imp: "Критично", mScore: 9, eScore: 7,
+        facts: [["Индекс мотора", "1.6 BSE (8 клапанов, ремень)"], ["Ресурс до капремонта", "350 000 – 450 000 км"], ["Привод ГРМ", "Ремень (замена раз в 60 тыс.)"], ["Типичные болячки", "Подсос воздуха, катушка, кольца"], ["Расход масла (норма)", "До 150–200 мл на 1000 км"]],
+        plain: "Легендарный «миллионник» BSE с чугунными гильзами и гидрокомпенсаторами — один из самых надёжных моторов VAG.",
+        fullModel: "+ Простая 8-клапанная конструкция без фазорегуляторов и прямого впрыска прощает ошибки обслуживания.\n- К 200 тыс. км часто дубеют маслосъёмные колпачки и залегают маслосъёмные кольца при редкой замене масла.",
+        fullInstance: "+ На осмотре обязательно проверить работу на холостых (не должно быть троения от трещин модуля зажигания).\n- Рекомендуется замер компрессии и осмотр свечей на предмет масляного нагара." },
+      { id: 13, group: 2, title: "Коробка передач", imp: "Критично", mScore: 8, eScore: 7,
+        facts: [["Модель КПП", "Aisin 09G (TF-60SN), 6 ст."], ["Тип трансмиссии", "Классический гидротрансформатор"], ["Ресурс без ремонта", "250 000 – 300 000 км"], ["Регламент масла", "Каждые 45–50 тыс. км"], ["Слабое место", "Перегрев гидроблока / соленоиды"]],
+        plain: "Надёжный японский автомат Aisin, но к 184 тыс. км он требует проверки отсутствия пинков на хорошо прогретом масле.",
+        fullModel: "+ В отличие от сухой DSG-7, этот автомат уверенно переваривает городской трафик и пробки.\n- Заводской теплообменник со временем забивается, что ведёт к перегреву и износу соленоидов.",
+        fullInstance: "+ Обязателен тест-драйв не менее 20 минут с плавными разгонами и переключениями R-N-D на месте.\n- Если масло в АКПП тёмное и пахнет гарью — повод для серьёзного торга или отказа." },
+      { id: 14, group: 2, title: "Ходовая и рулевое", imp: "Важно", mScore: 7, eScore: 7,
+        facts: [["Передняя подвеска", "Макферсон (стальные рычаги)"], ["Задняя подвеска", "Независимая многорычажная"], ["Рулевое управление", "Электроусилитель (ЭУР)"], ["Ресурс стоек и ступиц", "90 000 – 120 000 км"], ["Слабые точки", "Сайлентблоки, стойки стаб."]],
+        plain: "Подвеска энергоёмкая и отлично держит дорогу, но задняя многорычажка к 180 тыс. км часто требует замены сайлентблоков.",
+        fullModel: "+ Спереди меняются отдельно шаровые опоры и сайлентблоки без покупки рычага в сборе.\n- Задние развальные болты закисают намертво, если их не смазывать при регулировке сход-развала.",
+        fullInstance: "+ Проверить на подъёмнике люфты в задних поперечных рычагах и состояние пыльников ШРУСов.\n- Рейка ЭУР не должна стучать при покачивании руля на заглушенном авто." },
+      { id: 15, group: 2, title: "Тормоза и шины", imp: "Базово", mScore: 8, eScore: 7,
+        facts: [["Тормоза перед / зад", "Дисковые вентил. / Дисковые"], ["Системы безопасности", "ABS, ESP (в зависимости от компл.)"], ["Штатный размер шин", "195/65 R15 или 205/55 R16"], ["Слабое место", "Закисание задних суппортов"], ["Состояние по фото", "Литые диски, остаток ~50%"]],
+        plain: "Тормозная система эффективная и недорогая, на осмотре важно проверить равномерность износа задних дисков и работу ручника.",
+        fullModel: "+ Дешёвые расходники (комплект дисков и колодок в круг обходится в 10–13 тыс. ₽).\n- Механизм стояночного тормоза в задних суппортах со временем закисает от грязи и реагентов.",
+        fullInstance: "+ Визуально диски без критической выработки, но нужно проверить толщину остатка колодок.\n- Обязательно уточнить у продавца наличие второго комплекта сезонной резины на дисках." },
+      { id: 16, group: 2, title: "Электрика и климат", imp: "Базово", mScore: 7, eScore: 7,
+        facts: [["Климатическая система", "Кондиционер / Climatronic"], ["Слабое место проводки", "Гофры водительской двери"], ["Освещение", "Галоген (линза или рефлектор)"], ["Блок комфорта", "BCM (надёжный при сухости)"], ["Диагностика", "Полное чтение через VCDS/Вася"]],
+        plain: "Электроника Octavia A5 хорошо изучена и легко читается сканером, основные возрастные нюансы — жгуты проводов в дверях и заслонки печки.",
+        fullModel: "+ Простая диагностика любым VAG-сканером показывает реальное состояние всех датчиков и блоков.\n- Перелом проводов в гофре двери водителя и износ сервоприводов климата — типичные возрастные болезни.",
+        fullInstance: "+ На осмотре проверить работу всех стеклоподъёмников, обогрева сидений, зеркал и холодный воздух кондиционера.\n- Проверить отсутствие ошибок по подушкам безопасности (Airbag) и блоку ABS." },
+      { id: 17, group: 3, title: "Регламент и ТО", imp: "Важно", mScore: 8, eScore: 6,
+        facts: [["Замена масла в ДВС", "Каждые 7 500 – 8 000 км"], ["Замена ремня ГРМ", "Каждые 60 000 км (или 4 года)"], ["Замена масла в АКПП", "Каждые 45 000 км (частично)"], ["Сервисная история", "Требует подтверждения чеками"], ["Ближайшее крупное ТО", "Ревизия ГРМ + жидкости"]],
+        plain: "Если продавец не подтвердит чеками недавнюю замену ремня ГРМ и масла в АКПП — делайте их сразу после покупки.",
+        fullModel: "+ Прозрачный и недорогой регламент обслуживания без дорогостоящих узлов.\n- Обрыв ремня ГРМ на 1.6 BSE приводит к загибу клапанов и дорогому ремонту ГБЦ.",
+        fullInstance: "+ Со слов продавца машина обслуживалась вовремя, но документальное подтверждение нужно проверить при встрече.\n- Отсутствие чеков за последние 2 года — прямой аргумент для снижения цены на 25–30 тыс. ₽." },
+      { id: 18, group: 3, title: "Документы и сделка", imp: "Критично", mScore: 8, eScore: 7,
+        facts: [["Договор купли-продажи", "В 3 экземплярах (без ошибок)"], ["Сверка собственника", "Паспорт РФ = запись в ПТС/СТС"], ["Проверка на залог", "Реестр нотариальной палаты"], ["Оплата", "Перевод по СБП / наличные по акту"], ["Срок регистрации", "10 дней в ГИБДД с момента ДКП"]],
+        plain: "Сделку проводить строго с собственником, вписанным в ПТС, с фиксацией полной суммы в договоре и проверкой залогов в день покупки.",
+        fullModel: "+ Стандартная прозрачная процедура оформления при наличии оригинального бумажного ПТС.\n- Риск покупки по ДКП от «перекупа» с пустой подписью прежнего хозяина (цепочка договоров).",
+        fullInstance: "+ Убедиться, что в бумажном ПТС осталось свободное место для вписывания нового владельца.\n- В день сделки за 5 минут до передачи денег повторно проверить VIN на сайте ГИБДД и в реестре залогов." },
+      { id: 19, group: 3, title: "Что смотреть на месте", imp: "Критично", mScore: 8, eScore: 8,
+        checklist: [
+          "Замерить толщиномером пороги, кромки задних арок, рамку лобового стекла и силовые стойки.",
+          "Прогреть АКПП Aisin 20 минут в движении: проверить плавность переключений без пинков и пробуксовок.",
+          "Подключить VAG-сканер: считать ошибки по всем блокам и сверить пробег в блоке двигателя и коробки.",
+          "Осмотреть мотор снизу на подъёмнике: течи сальников, состояние сайлентблоков и тормозных трубок."
+        ],
+        facts: [["Приоритет №1", "Кузов (пороги, арки, стойки)"], ["Приоритет №2", "Тест АКПП на горячую (20 мин)"], ["Приоритет №3", "Компьютерная диагностика VAG"], ["Приоритет №4", "Подъёмник и замер компрессии"], ["Время на осмотр", "45–60 минут с диагностикой"]],
+        plain: "Пошаговый план проверки у капота: отметьте пункты галочками прямо во время осмотра автомобиля.",
+        fullModel: "+ Все ключевые узлы Octavia A5 легко проверяются за 1 час без глубокой разборки.\n- Пропуск тест-драйва на полностью прогретой коробке — главная ошибка покупателей.",
+        fullInstance: "+ Особое внимание уделить стыку передних крыльев с порогами (под брызговиками часто скапливается грязь).\n- Если продавец отказывается ехать на профильный сервис или подъёмник — от покупки лучше отказаться." },
+      { id: 20, group: 3, title: "Сообщение продавцу", imp: "Важно", mScore: 8, eScore: 8,
+        messageText: "Здравствуйте! Заинтересовала ваша Skoda Octavia. Подскажите, пожалуйста: вы собственник по ПТС, сколько лет владеете? Когда меняли ремень ГРМ и масло в АКПП? Сможете скинуть VIN для проверки по Автотеке? Если всё ровно, готов приехать на осмотр сегодня-завтра.",
+        facts: [["Цель сообщения", "Отсеять перекупов и взять VIN"], ["Тон общения", "Вежливый, деловой, без давления"], ["Ключевой фильтр №1", "Собственник ли вписан в ПТС"], ["Ключевой фильтр №2", "Готовность дать VIN до встречи"], ["Следующий шаг", "Пробивка Автотеки и выезд"]],
+        plain: "Скопируйте готовый шаблон одним нажатием и отправьте продавцу в чат Авито/Авто.ру перед выездом.",
+        fullModel: "+ Грамотные вопросы в первом сообщении сразу отсеивают 80% перекупщиков и проблемных машин.\n- Спрашивать про торг в переписке до осмотра неэффективно — продавец воспримет это как спам.",
+        fullInstance: "+ Сообщение бьёт точно в главные риски этого экземпляра: собственник, ГРМ, масло АКПП и VIN.\n- После получения VIN загрузите отчёт Автотеки в приложение для финального пересчёта оценок." }
+    ]
+  }
+};
+function scoreColor(s) {
+  if (!s || s <= 0) return 'var(--c-gray)';
+  if (s <= 3) return 'var(--c-red)';
+  if (s <= 6) return 'var(--c-yellow)';
+  if (s <= 8) return 'var(--c-green)';
+  if (s === 9) return 'var(--c-blue)';
+  return 'var(--c-purple)';
+}
+function renderSegs(score) {
+  let h = '<div class="seg-bar">';
+  for (let i = 1; i <= 10; i++) {
+    const on = i <= score ? 'on' : '';
+    const bg = i <= score ? `style="background:${scoreColor(score)}"` : '';
+    h += `<div class="seg ${on}" ${bg}></div>`;
+  }
+  return h + '</div>';
+}
+function updateScrollLock() {
+  const unlock = (state.screen === 'card' && state.accOpen) || state.screen === 'report';
+  document.body.classList.toggle('allow-scroll', unlock);
+  if (!unlock) window.scrollTo(0, 0);
+}
+function goBack() {
+  state.accOpen = false;
+  if (state.screen === 'card') {
+    if (state.parentScreen.type === 'report') state.screen = 'report';
+    else { state.screen = 'group'; state.groupIdx = state.parentScreen.groupIdx ?? state.data.cards[state.cardIdx].group; }
+  } else if (state.screen !== 'home') {
+    state.screen = 'home';
+  }
+  render();
+}
+if (tg && tg.BackButton) {
+  tg.BackButton.onClick(() => goBack());
+}
+function renderTopbar() {
+  const left = Math.max(0, state.freeQuota.total - state.freeQuota.used);
+  return `<div class="topbar">
+    <div class="brand"><span class="brand-dot"></span>АвтоПодбор Эксперт</div>
+    <div class="limit-badge">Объявлений: ${left}/${state.freeQuota.total}</div>
+  </div>`;
+}
+function renderHomeBtn(prevCount) {
+  const isFull = (prevCount % 2 === 0) ? 'full' : '';
+  return `<button class="btn home-btn ${isFull}" onclick="nav('home')">🏠 На главную</button>`;
+}
+function nav(scr, idx = 0, parent = null) {
+  state.accOpen = false;
+  if (parent) state.parentScreen = parent;
+  if (scr === 'group') state.groupIdx = idx;
+  if (scr === 'card') state.cardIdx = idx;
+  state.screen = scr;
+  render();
+}
+
+function renderHome() {
+  const d = state.data;
+  const titleEl = d.car_url
+    ? `<a class="car-title" href="${d.car_url}" target="_blank" rel="noopener">${d.car_title} ↗</a>`
+    : `<div class="car-title">${d.car_title}</div>`;
+  const gHtml = d.groups.map((g, i) => `
+    <div class="g-mini" onclick="nav('group', ${i})">
+      <div class="g-mini-top"><span>${g.title}</span><span style="color:${scoreColor(g.score)}">${g.score}/10</span></div>
+      <div class="g-mini-bar"><div class="g-mini-fill" style="width:${g.score*10}%;background:${scoreColor(g.score)}"></div></div>
+    </div>`).join('');
+  return `${renderTopbar()}
+    <div class="card">
+      <div class="car-title-row">${titleEl}<div class="car-price">${d.car_price}</div></div>
+      <div class="car-sub">${d.car_subtitle}</div>
+      <div class="verdict-box">
+        <div class="verdict-head">
+          <span class="verdict-label" style="color:${scoreColor(d.verdict_score)}">${d.verdict_badge}</span>
+          <span class="verdict-score">${d.verdict_score}/10</span>
+        </div>
+        ${renderSegs(d.verdict_score)}
       </div>
-      <div class="quota-badge" onclick="navigate({ view: 'new_car' })">+ Новое авто</div>
+      <div class="summary-list">
+        <div class="sum-item"><b>Плюс:</b> ${d.summary.plus}</div>
+        <div class="sum-item"><b>Риск:</b> ${d.summary.risk}</div>
+        <div class="sum-item"><b>Условие:</b> ${d.summary.deal}</div>
+      </div>
+      <div class="groups-mini">${gHtml}</div>
     </div>
-    <div id="app"></div>
-  </div>
-  <div id="toast" class="toast">Скопировано в буфер обмена</div>
-
-  <script>
-    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-    if (tg) {
-      tg.ready(); tg.expand();
-      tg.setHeaderColor('#17212b'); tg.setBackgroundColor('#17212b');
-      tg.BackButton.onClick(() => handleBack());
-    }
-
-    let reportData = {
-      car_title: "Skoda Octavia, 2013 г.",
-      car_price: "699 900 ₽",
-      car_subtitle: "256 357 км · 1.6 MPI (102 л.с.) · МКПП · Ambition · Москва",
-      has_autoteka: false,
-      verdict_badge: { status: "Требует проверки", score: 6.0, color: "yellow" },
-      summary: {
-        pros: "надёжный атмосферный 1.6 MPI (BSE) и 5-ст. МКПП, просторный лифтбек.",
-        risks: "пробег 256 357 км, московская коррозия порогов и нет полной Автотеки.",
-        condition: "подъёмник, сверка VIN и резерв на стартовое ТО 25–65 тыс. ₽."
-      },
-      groups: [
-        { id: "overview", title: "Обзор и вердикт", score: 6.0, color: "yellow", summary_text: "Надёжный атмосферный 1.6 MPI (BSE) с механикой в кузове лифтбек: просторный багажник 560 л, понятная конструкция и недорогое обслуживание." },
-        { id: "finance", title: "Цена и расходы", score: 5.0, color: "yellow", summary_text: "Цена в середине рынка для рестайлинга A5, но с учётом пробега за 250 тыс. км требуется резерв 40–65 тыс. ₽ на первое ТО." },
-        { id: "tech", title: "Техника и узлы", score: 6.0, color: "yellow", summary_text: "Связка 1.6 BSE + 5-МКПП способна пройти 400+ тыс. км, однако к 256 тыс. км требуется ревизия колец, сцепления и подвески." },
-        { id: "deal", title: "Осмотр и сделка", score: 6.0, color: "yellow", summary_text: "Авто продаёт автосалон: проверяйте оригинал ПТС, реальность пробега и состояние порогов/арок на подъёмнике." }
-      ],
-      cards: [
-        {
-          id: 1, group_id: "overview", type: "standard", title: "Об авто", importance: "Базово", importance_color: "blue", model_score: 8, instance_score: 6,
-          short_verdict: "Практичный семейный лифтбек с огромным багажником, но возрастной экземпляр.",
-          facts: [
-            { label: "Поколение и кузов", value: "A5 (FL), лифтбек 5 дв." },
-            { label: "Комплектация", value: "Ambition (кондиционер, 2 ЭСП)" },
-            { label: "Продавец и город", value: "ЭрСи АвтоТрейд Селект · Москва" },
-            { label: "Объём багажника", value: "560 л / 1 420 л" }
-          ],
-          simple_words: "Практичный семейный лифтбек с огромным багажником и простой техникой. Хорош как первый автомобиль, если подтвердится состояние кузова и мотора.",
-          model_pros: ["Рекордный в C-классе багажник-лифтбек", "Доступность запчастей и аналогов", "Оцинкованный кузов и крепкая подвеска"],
-          model_cons: ["Базовая шумоизоляция колёсных арок", "Скромная динамика разгона на трассе"],
-          instance_pros: ["Честная рабочая комплектация Ambition", "Рестайлинговый кузов 2013 года"],
-          instance_cons: ["Эксплуатация в Москве — риск коррозии низа кузова", "Продажа через площадку требует сверки документов"]
-        },
-        {
-          id: 2, group_id: "overview", type: "standard", title: "Автомобиль", importance: "Важно", importance_color: "yellow", model_score: 8, instance_score: 6,
-          short_verdict: "Возраст 13 лет и пробег 256 тыс. км означают износ базовых расходников.",
-          facts: [
-            { label: "Год выпуска", value: "2013" },
-            { label: "Заявленный пробег", value: "256 357 км" },
-            { label: "Среднегодовой пробег", value: "~19 700 км/год" },
-            { label: "Сборка", value: "Калуга (VAG Rus)" }
-          ],
-          simple_words: "Возраст 13 лет и пробег за 256 тыс. км означают, что машина прошла ресурс многих расходников. Важно убедиться, что ключевые узлы уже обновлялись.",
-          model_pros: ["Удачная геометрия салона и запас над головой", "Антикоррозийная обработка скрытых полостей"],
-          model_cons: ["Возрастные резинки дверей протирают краску проёмов"],
-          instance_pros: ["Адекватный среднегодовой пробег (~19,7 тыс. км/год)"],
-          instance_cons: ["Крупный общий пробег: проверить историю замен ГРМ и сцепления"]
-        },
-        {
-          id: 3, group_id: "overview", type: "standard", title: "Технические данные", importance: "Базово", importance_color: "blue", model_score: 8, instance_score: 7,
-          short_verdict: "Самая надёжная и простая связка мотора 1.6 BSE и механики в линейке.",
-          facts: [
-            { label: "Двигатель", value: "1.6 MPI (BSE), 102 л.с., АИ-95" },
-            { label: "Трансмиссия", value: "5-ст. МКПП, передний привод" },
-            { label: "Расход смешанный", value: "7,4 л / 100 км" },
-            { label: "Разгон 0–100 км/ч", value: "12,3 сек" }
-          ],
-          simple_words: "Самая надёжная и простая связка мотора и коробки в линейке Octavia A5. Едет спокойно без запаса, зато не боится холодных пусков.",
-          model_pros: ["Чугунный блок цилиндров и 8-клапанная ГБЦ", "Ременной привод ГРМ (замена раз в 60–80 тыс. км)", "Надёжная 5-ст. механика без двухмассового маховика"],
-          model_cons: ["Короткие передачи на трассе (3200 об/мин при 110 км/ч)", "Повышенный расход в пробках (9,5–10,5 л)"],
-          instance_pros: ["Классический 1.6 BSE вместо ранних турбо TSI", "Механика исключает ремонт робота DSG-7"],
-          instance_cons: ["Требуется эндоскопия и замер компрессии из-за пробега"]
-        },
-        {
-          id: 4, group_id: "overview", type: "standard", title: "Юр. чистота и ПТС", importance: "Критично", importance_color: "red", model_score: 8, instance_score: 5,
-          short_verdict: "Продавец — автосалон; без отчёта Автотеки риск дубликата ПТС и комиссионных схем.",
-          facts: [
-            { label: "Продавец", value: "Автосалон (комиссия/выкуп)" },
-            { label: "Отчёт Автотеки", value: "Не приложен (требуется)" },
-            { label: "Риск ПТС", value: "Средний (проверить оригинал)" },
-            { label: "Оформление", value: "ДКП через юрлицо / агента" }
-          ],
-          simple_words: "Салоны часто продают машины по агентскому договору от имени прошлого хозяина. Если в ПТС нет места или есть запреты, поставить авто на учёт не получится.",
-          model_pros: ["Читаемый VIN под капотом (на правой чашке) и под лобовым стеклом"],
-          model_cons: ["Популярность у перекупов требует строгой сверки базы"],
-          instance_pros: ["Официальная площадка позволяет изучить документы в офисе"],
-          instance_cons: ["Нет отчёта Автотеки — скрыты данные по ДТП, залогам и владельцам"]
-        },
-        {
-          id: 5, group_id: "overview", type: "standard", title: "Плюсы и минусы", importance: "Важно", importance_color: "yellow", model_score: 8, instance_score: 6,
-          short_verdict: "Главный плюс — неубиваемая связка BSE+МКПП; главный минус — московский пробег 256 тыс.",
-          facts: [
-            { label: "Главный плюс модели", value: "Ресурсный мотор 1.6 + багажник 560 л" },
-            { label: "Главный минус модели", value: "Скромная динамика и коррозия порогов" },
-            { label: "Плюс экземпляра", value: "Рестайлинг 2013 г. без DSG-7" },
-            { label: "Минус экземпляра", value: "Пробег 256 тыс. км по Москве" }
-          ],
-          simple_words: "Вы покупаете максимально понятный по железу автомобиль, но с большим столичным пробегом. Выигрыш будет только если кузов не сгнил, а мотор не ест масло.",
-          model_pros: ["Высокая ликвидность на вторичке даже с большими пробегами", "Дешёвые расходники и много профильных сервисов"],
-          model_cons: ["Слабое ЛКП на стыках бамперов и крыльев"],
-          instance_pros: ["Простая комплектация Ambition — минимум сложной электрики"],
-          instance_cons: ["Московские реагенты за 13 лет могли повредить пороги и днище"]
-        },
-        {
-          id: 6, group_id: "overview", type: "standard", title: "Итог и рейтинг", importance: "Критично", importance_color: "red", model_score: 8, instance_score: 6,
-          short_verdict: "Смотреть можно только после проверки Автотеки, подъёмника и торга на 40–60 тыс. ₽.",
-          facts: [
-            { label: "Рейтинг модели", value: "8.0 / 10 (удачная конструкция)" },
-            { label: "Рейтинг экземпляра", value: "6.0 / 10 (требует диагностики)" },
-            { label: "Целевая цена покупки", value: "635 000 – 655 000 ₽" },
-            { label: "Вердикт эксперта", value: "Брать только после СТО и Автотеки" }
-          ],
-          simple_words: "Вариант рабочий, но не «сел и поехал». Сначала пробиваем Автотеку на скрутку пробега и тотальные ДТП, затем везём на подъёмник. Без скидки в 45–60 тыс. ₽ брать невыгодно.",
-          model_pros: ["Эталон практичности в бюджете до 700 тыс. ₽ при живом кузове"],
-          model_cons: ["Возрастные вложения в подвеску и мотор неизбежны после 250 тыс. км"],
-          instance_pros: ["Правильная техническая конфигурация для долгих пробегов без сюрпризов"],
-          instance_cons: ["Без Автотеки и эндоскопии покупка превращается в лотерею на 100+ тыс. ₽"]
-        },
-        {
-          id: 7, group_id: "finance", type: "standard", title: "Цена", importance: "Критично", importance_color: "red", model_score: 7, instance_score: 5,
-          short_verdict: "699 900 ₽ — верхняя граница для пробега 256 тыс. км; переплата около 45 000 ₽.",
-          facts: [
-            { label: "Цена в объявлении", value: "699 900 ₽" },
-            { label: "Рынок РФ (2013 г., 1.6)", value: "610 000 – 730 000 ₽" },
-            { label: "Оценка цены экземпляра", value: "Завышена на ~45 000 ₽" },
-            { label: "Ориентир торга", value: "40 000 – 65 000 ₽" }
-          ],
-          simple_words: "За 700 тысяч рублей на рынке продаются Octavia 2013 года с пробегами 160–190 тыс. км. За экземпляр с пробегом 256 тыс. км продавец просит лишние 45–50 тысяч — их нужно забирать торгом.",
-          model_pros: ["Octavia A5 медленно теряет в цене при дальнейшей перепродаже"],
-          model_cons: ["За живые экземпляры просят ощутимо дороже среднерыночной планки"],
-          instance_pros: ["Цена ниже 700 тыс. ₽ психологически привлекательна для рестайлинга"],
-          instance_cons: ["Пробег за 250 тыс. км не заложен в стартовый ценник автосалона"]
-        },
-        {
-          id: 8, group_id: "finance", type: "standard", title: "Стоимость владения", importance: "Важно", importance_color: "yellow", model_score: 8, instance_score: 6,
-          short_verdict: "~14 200 ₽/мес. (~170 500 ₽/год) при пробеге 15 000 км/год.",
-          facts: [
-            { label: "Расходы в месяц", value: "~14 200 ₽ / мес." },
-            { label: "Расходы в год (15 тыс. км)", value: "~170 500 ₽ / год" },
-            { label: "Топливо (АИ-95)", value: "~72 000 ₽ / год" },
-            { label: "Налог + ОСАГО + ТО", value: "~98 500 ₽ / год" }
-          ],
-          simple_words: "Содержание обходится недорого: транспортный налог за 102 л.с. в Москве всего около 2 550 ₽ в год, а базовое ТО с маслом и фильтрами укладывается в 8–10 тыс. ₽.",
-          model_pros: ["Низкий транспортный налог (до 105 л.с.) и доступная страховка ОСАГО", "Невысокая стоимость нормо-часа в неофициальных сервисах"],
-          model_cons: ["Аппетит мотора 1.6 в городских пробках увеличивает чек на АЗС"],
-          instance_pros: ["Отсутствие турбины и DSG экономит до 50–80 тыс. ₽ в год на рисках ремонта"],
-          instance_cons: ["Из-за пробега 256 тыс. км статья мелкого текущего ремонта будет выше среднего"]
-        },
-        {
-          id: 9, group_id: "finance", type: "standard", title: "Потенциальные вложения", importance: "Критично", importance_color: "red", model_score: 7, instance_score: 5,
-          short_verdict: "Сразу после покупки заложить 25 000 – 65 000 ₽ на базовое ТО, ГРМ и ревизию.",
-          facts: [
-            { label: "Базовое ТО (масла/фильтры)", value: "10 000 – 14 000 ₽" },
-            { label: "Комплект ГРМ + помпа", value: "16 000 – 22 000 ₽" },
-            { label: "Ревизия подвески/тормозов", value: "15 000 – 25 000 ₽" },
-            { label: "Итоговый резерв", value: "25 000 – 65 000 ₽" }
-          ],
-          simple_words: "Покупая машину в автосалоне без заказ-нарядов, вы обязаны сразу поменять ремень ГРМ (при обрыве загнёт клапана — ремонт от 60 тыс. ₽) и все технические жидкости.",
-          model_pros: ["Все запчасти есть в наличии в день обращения по адекватным ценам"],
-          model_cons: ["Задняя многорычажная подвеска при полной переборке требует около 25–35 тыс. ₽"],
-          instance_pros: ["Не требует дорогостоящего обслуживания муфты полного привода или турбины"],
-          instance_cons: ["Высока вероятность скорой замены сцепления (~20 тыс. ₽) и амортизаторов"]
-        },
-        {
-          id: 10, group_id: "finance", type: "standard", title: "Ликвидность", importance: "Важно", importance_color: "yellow", model_score: 8, instance_score: 6,
-          short_verdict: "Модель уходит за 10–18 дней; этот экземпляр при пробеге 270+ тыс. уйдёт за 20–35 дней.",
-          facts: [
-            { label: "Рынок реальной продажи", value: "620 000 – 670 000 ₽" },
-            { label: "Срок продажи модели", value: "10 – 18 дней" },
-            { label: "Прогноз по экземпляру", value: "20 – 35 дней (из-за пробега)" },
-            { label: "Потеря цены за 2 года", value: "Минимальная (~5–8%)" }
-          ],
-          simple_words: "Octavia 1.6 на механике — одна из самых ликвидных машин на вторичке, её охотно берут в регионы. Главное — не переплатить на входе, чтобы потом продать в ноль.",
-          model_pros: ["Стабильный круглогодичный спрос по всей России"],
-          model_cons: ["Покупатели в этом бюджете крайне придирчивы к состоянию кузова"],
-          instance_pros: ["Кузов лифтбек и мотор 1.6 пользуются максимальным доверием у частников"],
-          instance_cons: ["Цифра 256+ тыс. км на одометре отсеивает часть покупателей при поиске по фильтрам"]
-        },
-        {
-          id: 11, group_id: "finance", type: "standard", title: "Возможный торг", importance: "Важно", importance_color: "yellow", model_score: 7, instance_score: 6,
-          short_verdict: "Торговаться на 45 000 – 60 000 ₽ (до 640–655 тыс. ₽) за счёт пробега и вложений.",
-          facts: [
-            { label: "Реальный торг у капота", value: "45 000 – 60 000 ₽" },
-            { label: "Целевая цена сделки", value: "640 000 – 655 000 ₽" },
-            { label: "Аргумент №1", value: "Пробег 256 тыс. км и отсутствие чеков ГРМ" },
-            { label: "Аргумент №2", value: "Коррозия порогов/арок и резина" }
-          ],
-          simple_words: "В автосалоне просите скидку менеджера за наличный расчёт + указывайте на необходимость замены ГРМ и косметику по кузову. Психологический порог 645 тыс. ₽ вполне реален.",
-          model_pros: ["Любой дефект на подъёмнике легко переводится в конкретную скидку по прайсу запчастей"],
-          model_cons: ["Автосалоны неохотно двигаются в цене без диагностики на СТО"],
-          instance_pros: ["Большой пробег и московская эксплуатация дают железные аргументы для торга"],
-          instance_cons: ["Если салон навязывает кредит или страховки — выгоднее отказаться от сделки"]
-        },
-        {
-          id: 12, group_id: "tech", type: "standard", title: "Двигатель", importance: "Критично", importance_color: "red", model_score: 8, instance_score: 6,
-          short_verdict: "1.6 MPI (BSE) ходит 350–400+ тыс. км, но к 250 тыс. часто залегают маслосъёмные кольца.",
-          facts: [
-            { label: "Индекс и объём", value: "1.6 BSE, 1595 см³, 8 клапанов" },
-            { label: "Привод ГРМ", value: "Ремень (замена раз в 60–80 тыс. км)" },
-            { label: "Заявленный ресурс", value: "350 000 – 450 000 км" },
-            { label: "Главная болячка", value: "Масложор после 200 тыс. км, подсос воздуха" }
-          ],
-          simple_words: "Мотор очень простой и живучий, но к 256 тыс. км от старого масла и пробок закоксовываются поршневые кольца — мотор начинает есть 0,5–1 л масла на 1000 км. Лечится раскоксовкой или заменой колец (от 45 тыс. ₽).",
-          model_pros: ["Отсутствие гидрокомпенсаторов с проблемами, простой впрыск MPI без ТНВД", "Не боится умеренного перегрева благодаря чугунным гильзам"],
-          model_cons: ["К 200+ тыс. км дубеют маслосъёмные колпачки и залегают кольца", "Течи прокладки клапанной крышки и теплообменника"],
-          instance_pros: ["Мотор не мыт до блеска — видны реальные рабочие следы без маскировки течей"],
-          instance_cons: ["Без осмотра свечей и эндоскопии цилиндров невозможно понять реальный расход масла"]
-        },
-        {
-          id: 13, group_id: "tech", type: "standard", title: "Коробка передач", importance: "Критично", importance_color: "red", model_score: 8, instance_score: 7,
-          short_verdict: "5-ст. МКПП серии 0AF — крепкая, но к 250 тыс. км гудит подшипник первичного вала.",
-          facts: [
-            { label: "Модель КПП", value: "5-ст. механика (серия 0AF / JHT)" },
-            { label: "Ресурс КПП", value: "300 000+ км (сцепление ~120–150 тыс.)" },
-            { label: "Слабое место", value: "Сдвоенный подшипник валов" },
-            { label: "Цена ремонта", value: "Сцепление ~20 тыс. ₽ / подшипники ~25 тыс. ₽" }
-          ],
-          simple_words: "Механика здесь намного надёжнее робота DSG, но имеет фирменную болячку: изнашивается блок подшипников (появляется шелест на холостом ходу, который пропадает при выжиме сцепления).",
-          model_pros: ["Чёткие ходы кулисы и высокая выносливость при спокойной езде", "Дешёвый комплект сцепления (около 10–12 тыс. ₽ за запчасти)"],
-          model_cons: ["Износ блока подшипников первичного/вторичного валов после 200 тыс. км"],
-          instance_pros: ["Механика полностью избавляет от риска попасть на 80–120 тыс. ₽ за мехатроник DSG"],
-          instance_cons: ["При пробеге 256 тыс. км сцепление и выжимной подшипник могут быть на исходе"]
-        },
-        {
-          id: 14, group_id: "tech", type: "standard", title: "Ходовая / Рулевое", importance: "Важно", importance_color: "yellow", model_score: 7, instance_score: 6,
-          short_verdict: "Спереди МакФерсон, сзади многорычажка; ЭУР надёжный, но подвеска к 250 тыс. требует ревизии.",
-          facts: [
-            { label: "Передняя / задняя подвеска", value: "МакФерсон / Независимая многорычажная" },
-            { label: "Рулевое управление", value: "Рейка с электроусилителем (ЭУР)" },
-            { label: "Ресурс сайлентблоков", value: "80 000 – 110 000 км" },
-            { label: "Полная переборка", value: "25 000 – 40 000 ₽" }
-          ],
-          simple_words: "Задняя многорычажная подвеска даёт отличную управляемость на трассе, но при пробеге за 250 тыс. км закисают развальные болты — при замене сайлентблоков их приходится срезать болгаркой.",
-          model_pros: ["Отличная курсовая устойчивость и энергоёмкость на плохом асфальте", "Электроусилитель руля не течёт (нет ГУР и шлангов высокого давления)"],
-          model_cons: ["Закисание развальных болтов в задних рычагах в регионах с солью"],
-          instance_pros: ["Высокий клиренс (пакет плохих дорог РФ ~165 мм) защищает картер и пороги"],
-          instance_cons: ["После 13 лет в Москве возможен люфт рулевой рейки и усталость пружин"]
-        },
-        {
-          id: 15, group_id: "tech", type: "standard", title: "Кузов и ЛКП", importance: "Критично", importance_color: "red", model_score: 7, instance_score: 5,
-          short_verdict: "Оцинковка хорошая, но для московской машины 2013 г. критичны пороги, арки и крышка багажника.",
-          facts: [
-            { label: "Защита металла", value: "Двусторонняя оцинковка" },
-            { label: "Больные места кузова", value: "Кромки порогов, задние арки, подсветка номера" },
-            { label: "Статус ДТП по базе", value: "Нет данных (нужна Автотека)" },
-            { label: "Оценка по фото", value: "Визуально ровная, есть мелкие сколы" }
-          ],
-          simple_words: "Сам металл крепкий, но заводская краска VAG легко отслаивается от сколов на порогах и в местах стыка заднего бампера с крыльями. За 13 московских зим там часто прячется сквозная ржавчина.",
-          model_pros: ["Толстый металл и качественная оцинковка силовых элементов кузова"],
-          model_cons: ["Отслоение ЛКП на порогах, колёсных арках и вокруг плафонов крышки багажника"],
-          instance_pros: ["На фото зазоры по крыльям и фарам выглядят аккуратно, без явных перекосов"],
-          instance_cons: ["Эксплуатация в Москве без отчёта Автотеки — высокий риск скрытых окрасов и коррозии днища"]
-        },
-        {
-          id: 16, group_id: "tech", type: "standard", title: "Салон и электрика", importance: "Базово", importance_color: "blue", model_score: 8, instance_score: 6,
-          short_verdict: "Материалы износостойкие, но к 250 тыс. км ломаются провода в гофрах дверей и замки.",
-          facts: [
-            { label: "Износостойкость салона", value: "Высокая (ткань держится до 250+ тыс.)" },
-            { label: "Типовые глюки электрики", value: "Жгуты проводов дверей, микрики замков" },
-            { label: "Климат / Кондиционер", value: "Требует проверки муфты компрессора" },
-            { label: "Состояние по фото", value: "Аккуратный салон, лёгкий износ руля" }
-          ],
-          simple_words: "Пластик в салоне мягкий и не скрипит, но от времени переламываются провода в резиновой гофре водительской двери (перестают работать стеклоподъёмники и центральный замок).",
-          model_pros: ["Отличная эргономика водительского места, долговечная ткань сидений"],
-          model_cons: ["Перелом жгута проводки в водительской двери и выход из строя вентилятора печки"],
-          instance_pros: ["В комплектации Ambition нет сложной мультимедиа и дорогих блоков комфорта"],
-          instance_cons: ["Обязательно проверить работу кондиционера и всех замков дверей на месте"]
-        },
-        {
-          id: 17, group_id: "deal", type: "standard", title: "Пробег", importance: "Важно", importance_color: "yellow", model_score: 8, instance_score: 6,
-          short_verdict: "Заявлено 256 357 км — похоже на честный пробег (~19,7 тыс./год), но нужна сверка по блокам.",
-          facts: [
-            { label: "Заявленный пробег", value: "256 357 км" },
-            { label: "Средний пробег для 2013 г.", value: "210 000 – 270 000 км" },
-            { label: "Записи в базе Автотеки", value: "Не проверено (нужен отчёт)" },
-            { label: "Риск скрутки", value: "Умеренный (проверить по ABS/ЭБУ)" }
-          ],
-          simple_words: "Цифра 256 тыс. км выглядит реалистично для 13-летней машины и вызывает больше доверия, чем сказочные «120 тыс. км». Но всё равно нужно сверить пробег в Автотеке и блоках управления.",
-          model_pros: ["Пробег легко читается диагностическим сканером в блоках двигателя и приборной панели"],
-          model_cons: ["На коммерческих машинах пробег нередко скручивали перед каждым техосмотром"],
-          instance_pros: ["Честная цифра без попытки нарисовать «музейный» пробег 90 тыс. км"],
-          instance_cons: ["Без графика пробегов из Автотеки нельзя исключить скрутку со 350+ тыс. км"]
-        },
-        {
-          id: 18, group_id: "deal", type: "standard", title: "Стоп-факторы", importance: "Критично", importance_color: "red", model_score: 7, instance_score: 5,
-          short_verdict: "Сразу уходим при гнилых порогах, дыме из трубы, перебитом VIN или дубликате ПТС без истории.",
-          facts: [
-            { label: "Стоп по кузову", value: "Сквозная коррозия порогов / сварка лонжеронов" },
-            { label: "Стоп по мотору", value: "Сизый дым на перегазовке, эмульсия в масле" },
-            { label: "Стоп по документам", value: "Запреты ФССП, несовпадение VIN, отказ в СТО" },
-            { label: "Стоп по сделке", value: "Навязывание доп. услуг автосалоном" }
-          ],
-          simple_words: "Если менеджер салона запрещает диагностику на подъёмнике, отказывается показать оригинал ПТС до оплаты или мотор дымит сизым на горячую — сразу разворачиваемся и уходим.",
-          model_pros: ["Прозрачная конструкция позволяет выявить все критические дефекты за 30 минут на СТО"],
-          model_cons: ["Восстановление сгнивших порогов и арок обойдётся в 60–90 тыс. ₽"],
-          instance_pros: ["Есть чёткие критерии отсева прямо у капота без лишних трат"],
-          instance_cons: ["Салонная продажа часто сопровождается давлением менеджеров — держите холодную голову"]
-        },
-
-        {
-          id: 19, group_id: "deal", type: "checklist", title: "Что смотреть на месте", importance: "Важно", importance_color: "yellow", model_score: null, instance_score: null,
-          short_verdict: "Пошаговый чек-лист из 4 пунктов для проверки документов, мотора, КПП и кузова у капота.",
-          checklist: [
-            "1. Документы: сверьте VIN под лобовым стеклом, на правой чашке под капотом и в ПТС. Убедитесь, что в ПТС есть свободное место и нет запретов на сайте ГИБДД.",
-            "2. Мотор: запустите на холодную — не должно быть стуков и троения. На прогретом моторе резко нажмите газ до 4500 об/мин: сизый дым и запах горелого масла = износ колец.",
-            "3. КПП и сцепление: на холостом ходу послушайте коробку — при выжиме педали сцепления звук не должен резко меняться. Включите 1-ю и заднюю передачи без хруста.",
-            "4. Кузов и электрика: осмотрите снизу кромки порогов (поддомкратники), задние арки и стыки с бампером. Проверьте кондиционер, печку на всех скоростях и все стеклоподъёмники."
-          ],
-          simple_words: "Пройдитесь по этим 4 пунктам последовательно: это займёт 20 минут и спасёт вас от покупки машины со скрытым капремонтом мотора или гнилым дном."
-        },
-        {
-          id: 20, group_id: "deal", type: "message", title: "Сообщение продавцу", importance: "Базово", importance_color: "blue", model_score: null, instance_score: null,
-          short_verdict: "Готовый вежливый шаблон сообщения в чат Авито/Авто.ру для копирования в 1 клик.",
-          message_template: "Здравствуйте! Заинтересовала ваша Skoda Octavia 2013 г. Подскажите, пожалуйста, перед выездом:\n1. ПТС оригинал, сколько по факту владельцев и кто вписан последним (физлицо или салон)?\n2. Когда последний раз меняли комплект ремня ГРМ и какой сейчас расход масла от замены до замены?\n3. Какие есть нюансы по порогам, задним аркам и технике на данный момент?\n4. Можете прислать VIN-номер для проверки по базе и согласны ли на осмотр на подъёмнике в профильном сервисе?"
-        }
-      ]
-    };
-    let state = { view: 'home', groupId: 'overview', cardId: 1, accOpen: false };
-
-    function getScoreColor(score) {
-      if (score === null || score === undefined) return 'gray';
-      if (score <= 3) return 'red';
-      if (score <= 6) return 'yellow';
-      if (score <= 8) return 'green';
-      if (score < 10) return 'blue';
-      return 'purple';
-    }
-
-    function renderSegBar(score, forcedColor) {
-      const val = score ? Math.round(score) : 0;
-      const color = forcedColor || getScoreColor(score);
-      let html = '<div class="seg-bar">';
-      for (let i = 1; i <= 10; i++) {
-        html += `<div class="seg ${i <= val ? 'active ' + color : ''}"></div>`;
-      }
-      return html + '</div>';
-    }
-
-    function navigate(newState) {
-      state = { ...state, ...newState, accOpen: false };
-      window.scrollTo(0, 0);
-      if (tg) {
-        if (state.view === 'home') tg.BackButton.hide();
-        else tg.BackButton.show();
-      }
-      render();
-    }
-
-    function goHome() { navigate({ view: 'home' }); }
-
-    function handleBack() {
-      if (state.view === 'card') {
-        const card = reportData.cards.find(c => c.id === state.cardId);
-        navigate({ view: 'group', groupId: card ? card.group_id : 'overview' });
-      } else {
-        goHome();
-      }
-    }
-
-    function showToast(text) {
-      const t = document.getElementById('toast');
-      t.textContent = text;
-      t.style.display = 'block';
-      setTimeout(() => { t.style.display = 'none'; }, 2400);
-    }
-
-    function copyText(text) {
-      navigator.clipboard.writeText(text).then(() => showToast('Скопировано в буфер обмена')).catch(() => showToast('Скопировано!'));
-    }
-
-    function renderHome() {
-      const vb = reportData.verdict_badge;
-      const groupBarsHtml = reportData.groups.map(g => `
-        <div class="gbar-item" onclick="navigate({ view: 'group', groupId: '${g.id}' })">
-          <div class="gbar-head">
-            <span>${g.title}</span>
-            <span style="font-weight:700; color: var(--c-${g.color})">${g.score}/10</span>
-          </div>
-          ${renderSegBar(g.score, g.color)}
+    <div class="nav-grid">
+      <button class="btn" onclick="nav('group', 0)">1. Обзор и вердикт</button>
+      <button class="btn" onclick="nav('group', 1)">2. Цена и расходы</button>
+      <button class="btn" onclick="nav('group', 2)">3. Техника и узлы</button>
+      <button class="btn" onclick="nav('group', 3)">4. Осмотр и сделка</button>
+      <button class="btn" onclick="nav('autoteka')">📄 Анализ Автотеки</button>
+      <button class="btn" onclick="nav('legend')">🎨 Индикация</button>
+      <button class="btn" onclick="nav('report')">📋 Весь отчёт (20)</button>
+      <button class="btn primary" onclick="nav('newcar')">+ Проверить авто</button>
+    </div>`;
+}
+function renderGroup() {
+  const g = state.data.groups[state.groupIdx];
+  const cards = state.data.cards.filter(c => c.group === state.groupIdx);
+  const mini4 = cards.slice(0, 4).map(c => {
+    const idx = state.data.cards.findIndex(x => x.id === c.id);
+    return `<div class="m-card" onclick="nav('card', ${idx}, {type:'group', groupIdx:${state.groupIdx}})">
+      <div class="m-card-title">${c.title}</div>
+      <div class="m-card-scores"><span>Мод: <b style="color:${scoreColor(c.mScore)}">${c.mScore}</b></span><span>Экз: <b style="color:${scoreColor(c.eScore)}">${c.eScore}</b></span></div>
+    </div>`;
+  }).join('');
+  const btns = cards.map(c => {
+    const idx = state.data.cards.findIndex(x => x.id === c.id);
+    return `<button class="btn" onclick="nav('card', ${idx}, {type:'group', groupIdx:${state.groupIdx}})">${c.title}</button>`;
+  }).join('');
+  return `${renderTopbar()}
+    <div class="card" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+      <div>
+        <div class="car-title-row"><div class="car-title">${g.title}</div><div class="verdict-score" style="color:${scoreColor(g.score)}">${g.score}/10</div></div>
+        <div style="margin-top:6px;">${renderSegs(g.score)}</div>
+        <div class="sec-desc">${g.desc}</div>
+      </div>
+      <div class="mini-cards-grid">${mini4}</div>
+    </div>
+    <div class="nav-grid">${btns}${renderHomeBtn(cards.length)}</div>`;
+}
+function renderCard() {
+  const c = state.data.cards[state.cardIdx];
+  const bCls = c.imp === 'Критично' ? 'b-crit' : (c.imp === 'Важно' ? 'b-imp' : 'b-base');
+  const factsHtml = c.facts.map(f => `<div class="fact-row"><span class="fact-k">${f[0]}</span><span class="fact-v">${f[1]}</span></div>`).join('');
+  let extra = '';
+  if (c.checklist) {
+    extra = `<div class="facts-box" style="margin-top:7px;">` + c.checklist.map((t, i) =>
+      `<label class="chk-item"><input type="checkbox" ${state.checks[i]?'checked':''} onchange="state.checks[${i}]=this.checked"><span>${t}</span></label>`
+    ).join('') + `</div>`;
+  } else if (c.messageText) {
+    extra = `<div class="plain-box" style="margin-top:7px;user-select:all;">${c.messageText}</div>
+      <button class="btn primary" style="margin-top:6px;width:100%;" onclick="copyMsg()">📋 Скопировать сообщение</button>`;
+  }
+  const hasNext = state.cardIdx < state.data.cards.length - 1;
+  return `${renderTopbar()}
+    <div class="card" style="${state.accOpen ? '' : 'flex:1;display:flex;flex-direction:column;'}">
+      <div class="car-title-row">
+        <div class="car-title">${c.id}/20. ${c.title}</div>
+        <span class="badge ${bCls}">${c.imp}</span>
+      </div>
+      <div class="dual-scale">
+        <div class="ds-box"><div class="ds-top"><span>Модель</span><span style="color:${scoreColor(c.mScore)}">${c.mScore}/10</span></div>${renderSegs(c.mScore)}</div>
+        <div class="ds-box"><div class="ds-top"><span>Экземпляр</span><span style="color:${scoreColor(c.eScore)}">${c.eScore}/10</span></div>${renderSegs(c.eScore)}</div>
+      </div>
+      ${c.checklist || c.messageText ? extra : `<div class="facts-box">${factsHtml}</div>`}
+      <div class="plain-box"><b>Простыми словами:</b> ${c.plain}</div>
+      <button class="acc-btn" onclick="state.accOpen=!state.accOpen;render();">
+        <span>Полный разбор: Модель vs Экземпляр</span><span>${state.accOpen ? '▲' : '▼'}</span>
+      </button>
+      <div class="acc-body ${state.accOpen ? 'open' : ''}">
+        <div class="acc-sec-title">Модель (конструктив и статистика)</div>
+        <div>${c.fullModel.replace(/\n/g, '<br>')}</div>
+        <div class="acc-sec-title">Конкретный экземпляр</div>
+        <div>${c.fullInstance.replace(/\n/g, '<br>')}</div>
+      </div>
+    </div>
+    <div class="nav-grid">
+      <button class="btn" onclick="goBack()">← Назад</button>
+      ${hasNext ? `<button class="btn" onclick="nav('card', ${state.cardIdx + 1})">Далее →</button>` : ''}
+      ${renderHomeBtn(hasNext ? 2 : 1)}
+    </div>`;
+}
+function copyMsg() {
+  const txt = state.data.cards[state.cardIdx].messageText;
+  navigator.clipboard.writeText(txt);
+  if (tg && tg.showAlert) tg.showAlert('Сообщение скопировано!');
+}
+function renderNewCar() {
+  return `${renderTopbar()}
+    <div class="card" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+      <div>
+        <div class="car-title">Проверка нового автомобиля</div>
+        <div class="car-sub" style="margin-bottom:8px;">Вставьте ссылку или текст объявления (марка, год, мотор, КПП, пробег, цена, описание).</div>
+        <textarea id="adInput" placeholder="Например: https://avito.ru... Kia Rio 2016, 1.6 АКПП, 115 000 км, 920 000 ₽..."></textarea>
+        <div style="margin-top:8px;">
+          <input type="file" id="adFiles" multiple accept="image/*,.pdf" style="font-size:11.5px;color:var(--muted);">
         </div>
-      `).join('');
-
-      return `
-        <div class="card">
-          <div class="car-top">
-            <div class="car-title">${reportData.car_title}</div>
-            <div class="car-price">${reportData.car_price}</div>
-          </div>
-          <div class="car-sub">${reportData.car_subtitle}</div>
-
-          <div class="verdict-box ${vb.color}">
-            <div class="verdict-row">
-              <span style="display:flex; align-items:center; gap:7px;">
-                <span class="dot ${vb.color}" style="margin:0;"></span>
-                <span style="color: var(--c-${vb.color})">${vb.status}</span>
-              </span>
-              <span style="color: var(--c-${vb.color})">${vb.score}/10</span>
-            </div>
-            ${renderSegBar(vb.score, vb.color)}
-          </div>
-
-          <div class="summary-item"><span class="dot green"></span><div><span class="lbl-green">Чем интересна:</span> ${reportData.summary.pros}</div></div>
-          <div class="summary-item"><span class="dot yellow"></span><div><span class="lbl-yellow">Главные риски:</span> ${reportData.summary.risks}</div></div>
-          <div class="summary-item"><span class="dot blue"></span><div><span class="lbl-blue">Условие покупки:</span> ${reportData.summary.condition}</div></div>
-
-          <div class="group-bars">${groupBarsHtml}</div>
+      </div>
+      <div class="plain-box">Счётчик бесплатных проверок спишется после успешного формирования отчёта.</div>
+    </div>
+    <div class="nav-grid">
+      <button class="btn primary" onclick="runAI(false)" ${state.loading?'disabled':''}>${state.loading ? '⏳ Анализирую...' : '🚀 Запустить разбор'}</button>
+      ${renderHomeBtn(1)}
+    </div>`;
+}
+function renderAutoteka() {
+  return `${renderTopbar()}
+    <div class="card" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+      <div>
+        <div class="car-title">Анализ Автотеки</div>
+        <div class="car-sub" style="margin-bottom:8px;">Загрузите PDF/скриншоты Автотеки или вставьте текст отчёта для сквозного пересчёта оценок текущего авто.</div>
+        <textarea id="autoInput" placeholder="Вставьте текст из отчёта Автотеки (ДТП, расчёты, пробеги, ограничения)..."></textarea>
+        <div style="margin-top:8px;">
+          <input type="file" id="autoFiles" multiple accept="image/*,.pdf" style="font-size:11.5px;color:var(--muted);">
         </div>
-
-        <div class="btn-grid">
-          <div class="btn" onclick="navigate({ view: 'group', groupId: 'overview' })">Обзор и вердикт</div>
-          <div class="btn" onclick="navigate({ view: 'group', groupId: 'finance' })">Цена и расходы</div>
-          <div class="btn" onclick="navigate({ view: 'group', groupId: 'tech' })">Техника и узлы</div>
-          <div class="btn" onclick="navigate({ view: 'group', groupId: 'deal' })">Осмотр и сделка</div>
-          <div class="btn" onclick="navigate({ view: 'autoteka' })">Анализ Автотеки ${reportData.has_autoteka ? '✅' : ''}</div>
-          <div class="btn" onclick="navigate({ view: 'legend' })">Индикация</div>
-        </div>
-        <div class="btn btn-full" onclick="navigate({ view: 'matrix' })">Весь отчёт (20 блоков)</div>
-        <div class="btn btn-full btn-primary" onclick="navigate({ view: 'new_car' })">+ Проверить другой автомобиль</div>
-      `;
-    }
-    function renderGroup() {
-      const group = reportData.groups.find(g => g.id === state.groupId) || reportData.groups[0];
-      const groupCards = reportData.cards.filter(c => c.group_id === group.id);
-      const scoredCards = groupCards.filter(c => c.model_score !== null).slice(0, 4);
-
-      const miniCardsHtml = scoredCards.map(c => {
-        const mCol = getScoreColor(c.model_score);
-        const iCol = getScoreColor(c.instance_score);
-        return `
-          <div class="mini-card" onclick="navigate({ view: 'card', cardId: ${c.id} })">
-            <div class="mini-card-title">${c.title}</div>
-            <div class="mini-scores">
-              <span><span class="dot ${mCol}" style="display:inline-block;margin:0 3px 0 0;"></span>Модель <b>${c.model_score}</b></span>
-              <span>Экз. <b>${c.instance_score !== null ? c.instance_score : '—'}</b> <span class="dot ${iCol}" style="display:inline-block;margin:0 0 0 3px;"></span></span>
-            </div>
-            <div class="mini-bars-dual">${renderSegBar(c.model_score, mCol)}${renderSegBar(c.instance_score, iCol)}</div>
-          </div>
-        `;
-      }).join('');
-
-      const navBtnsHtml = groupCards.map(c => `<div class="btn" onclick="navigate({ view: 'card', cardId: ${c.id} })">${c.title}</div>`).join('');
-
-      return `
-        <div class="card">
-          <div class="verdict-row" style="font-size:17px; margin-bottom:10px;">
-            <span>${group.title}</span>
-            <span style="display:flex; align-items:center; gap:6px; color: var(--c-${group.color})">
-              <span class="dot ${group.color}" style="margin:0;"></span> ${group.score}/10
-            </span>
-          </div>
-          <p style="color:#dbeafe; font-size:13.5px; margin-bottom:14px;">${group.summary_text}</p>
-          ${scoredCards.length ? `<div class="box-label">Приоритетная индикация раздела</div><div class="mini-grid">${miniCardsHtml}</div>` : ''}
-        </div>
-        <div class="btn-grid">${navBtnsHtml}</div>
-        <div class="btn btn-full" onclick="goHome()">На главную</div>
-      `;
-    }
-
-    function renderCard() {
-      const card = reportData.cards.find(c => c.id === state.cardId) || reportData.cards[0];
-      const group = reportData.groups.find(g => g.id === card.group_id);
-      const prevId = card.id > 1 ? card.id - 1 : 20;
-      const nextId = card.id < 20 ? card.id + 1 : 1;
-      let bodyHtml = '';
-
-      if (card.type === 'checklist') {
-        bodyHtml = `
-          <div class="facts-box">
-            <div class="box-label">Чек-лист проверки у капота (отмечайте по ходу осмотра)</div>
-            ${card.checklist.map(item => `<label class="chk-item"><input type="checkbox" /><span>${item}</span></label>`).join('')}
-          </div>
-          <div class="simple-box"><div class="simple-title">Простыми словами</div><div>${card.simple_words}</div></div>
-        `;
-      } else if (card.type === 'message') {
-        bodyHtml = `
-          <div class="facts-box">
-            <div class="box-label">Готовый шаблон для чата с продавцом</div>
-            <div class="msg-box" id="seller-msg">${card.message_template}</div>
-            <button class="btn btn-full btn-primary" onclick="copyText(document.getElementById('seller-msg').innerText)">📋 Скопировать сообщение в 1 клик</button>
-          </div>
-        `;
-      } else {
-        const mCol = getScoreColor(card.model_score);
-        const iCol = getScoreColor(card.instance_score);
-        const shortModel = reportData.car_title.split(',')[0];
-        const shortInst = reportData.car_title.split(',')[1] ? reportData.car_title.split(',')[1].trim() : 'Экземпляр';
-        bodyHtml = `
-          <div class="dual-score-box">
-            <div>
-              <div class="ds-head"><span class="dot ${mCol}" style="margin:0;"></span><span>Модель: ${card.model_score}/10</span></div>
-              ${renderSegBar(card.model_score, mCol)}
-            </div>
-            <div>
-              <div class="ds-head"><span class="dot ${iCol}" style="margin:0;"></span><span>Экземпляр: ${card.instance_score !== null ? card.instance_score + '/10' : 'Нет данных'}</span></div>
-              ${renderSegBar(card.instance_score, iCol)}
-            </div>
-          </div>
-          <div class="facts-box">
-            <div class="box-label">Факты и цифры</div>
-            ${card.facts.map(f => `<div class="fact-row"><span class="fact-k">${f.label}</span><span class="fact-v">${f.value}</span></div>`).join('')}
-          </div>
-          <div class="simple-box"><div class="simple-title">Простыми словами</div><div>${card.simple_words}</div></div>
-          <button class="acc-btn" onclick="toggleAccordion()">Полный разбор: Модель vs Экземпляр <span id="acc-arrow">${state.accOpen ? '▴' : '▾'}</span></button>
-          <div class="acc-body ${state.accOpen ? 'open' : ''}" id="acc-body">
-            <div class="acc-sec-title">Модель (${shortModel})</div>
-            ${card.model_pros.map(p => `<div class="pm-item"><span class="pm-plus">+</span><span>${p}</span></div>`).join('')}
-            ${card.model_cons.map(c => `<div class="pm-item"><span class="pm-minus">–</span><span>${c}</span></div>`).join('')}
-            <div class="acc-sec-title" style="margin-top:12px;">Экземпляр (${shortInst})</div>
-            ${card.instance_pros.map(p => `<div class="pm-item"><span class="pm-plus">+</span><span>${p}</span></div>`).join('')}
-            ${card.instance_cons.map(c => `<div class="pm-item"><span class="pm-minus">–</span><span>${c}</span></div>`).join('')}
-          </div>
-        `;
-      }
-
-      return `
-        <div class="card">
-          <div class="card-meta-top">
-            <div>
-              <div class="breadcrumb">${group.title} · ${card.id}/20</div>
-              <div class="card-h1">${card.title}</div>
-            </div>
-            <div class="imp-badge imp-${card.importance_color}">Важность: ${card.importance}</div>
-          </div>
-          ${bodyHtml}
-        </div>
-        <div class="btn-nav-row">
-          <div class="btn" onclick="navigate({ view: 'card', cardId: ${prevId} })">Назад</div>
-          <div class="btn" onclick="navigate({ view: 'card', cardId: ${nextId} })">Далее</div>
-          <div class="btn" onclick="goHome()">На главную</div>
-        </div>
-      `;
-    }
-    function toggleAccordion() {
-      state.accOpen = !state.accOpen;
-      const body = document.getElementById('acc-body');
-      const arrow = document.getElementById('acc-arrow');
-      if (body) body.classList.toggle('open', state.accOpen);
-      if (arrow) arrow.textContent = state.accOpen ? '▴' : '▾';
-    }
-
-    function renderMatrix() {
-      const html = reportData.groups.map(g => {
-        const items = reportData.cards.filter(c => c.group_id === g.id);
-        return `
-          <div class="matrix-group-title">${g.title}</div>
-          ${items.map(c => {
-            const score = c.instance_score !== null ? c.instance_score : c.model_score;
-            const col = getScoreColor(score);
-            return `
-              <div class="matrix-row" onclick="navigate({ view: 'card', cardId: ${c.id} })">
-                <div class="matrix-top">
-                  <span class="matrix-name">${c.id}. ${c.title}</span>
-                  <span class="matrix-score" style="color: var(--c-${col})">${score !== null ? score + '/10' : 'Инфо'} <span class="dot ${col}" style="margin:0;"></span></span>
-                </div>
-                ${score !== null ? `<div style="margin-bottom:5px;">${renderSegBar(score, col)}</div>` : ''}
-                <div class="matrix-desc">${c.short_verdict}</div>
-              </div>
-            `;
-          }).join('')}
-        `;
-      }).join('');
-      return `<div class="card"><div class="card-h1" style="margin-bottom:4px;">Весь отчёт (20 блоков)</div><div class="car-sub" style="margin-bottom:8px;">Нажмите на любой блок для перехода</div>${html}</div><div class="btn btn-full" onclick="goHome()">На главную</div>`;
-    }
-
-    function renderLegend() {
-      const items = [
-        { col: 'red', title: '1–3 балла · Хлам / Критично', desc: 'Серьёзные дефекты техники, криминал по документам или сильная переплата.' },
-        { col: 'yellow', title: '4–6 баллов · Требует проверки', desc: 'Возрастные болячки, большой пробег или отсутствие отчёта Автотеки.' },
-        { col: 'green', title: '7–8 баллов · Норм / Надёжно', desc: 'Хороший заводской ресурс и адекватное состояние для своего возраста.' },
-        { col: 'blue', title: '9 баллов · Отлично', desc: 'Ухоженный экземпляр с прозрачной историей и минимальными вложениями.' },
-        { col: 'purple', title: '10 баллов · Эталон / Подарок', desc: 'Редкое околоновое состояние без вложений по цене ниже рынка.' },
-        { col: 'gray', title: 'Нет данных / Инфо', desc: 'Не приложен отчёт Автотеки или справочный блок (чек-лист / сообщение).' }
-      ];
-      return `<div class="card"><div class="card-h1" style="margin-bottom:10px;">Цветовая индикация</div>${items.map(i => `<div class="facts-box" style="margin-bottom:8px;"><div style="display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:4px;"><span class="dot ${i.col}" style="margin:0;"></span><span style="color:var(--c-${i.col})">${i.title}</span></div><div style="font-size:12.5px;color:var(--text-muted);">${i.desc}</div></div>`).join('')}</div><div class="btn btn-full" onclick="goHome()">На главную</div>`;
-    }
-
-    function onFilePick(input, labelId) {
-      const lbl = document.getElementById(labelId);
-      if (lbl && input.files && input.files.length) {
-        lbl.textContent = '📎 Выбрано файлов: ' + input.files.length + ' (' + input.files[0].name + ')';
-      }
-    }
-
-    function renderAutoteka() {
-      return `
-        <div class="card">
-          <div class="card-h1" style="margin-bottom:6px;">Анализ Автотеки</div>
-          <div class="car-sub">Загрузите PDF или скриншоты Автотеки по ${reportData.car_title} (или вставьте текст) для сквозного переанализа.</div>
-          <label class="file-drop" id="auto-file-lbl">
-            📎 Прикрепить PDF или скриншоты Автотеки
-            <input id="auto-files" type="file" accept=".pdf,image/*" multiple style="display:none;" onchange="onFilePick(this, 'auto-file-lbl')" />
-          </label>
-          <textarea id="autoteka-input" class="input-area" placeholder="Или вставьте текст отчёта Автотеки сюда..."></textarea>
-          <button id="btn-auto-run" class="btn btn-full btn-primary" onclick="processAIRequest('autoteka')">Запустить сквозной переанализ</button>
-        </div>
-        <div class="btn btn-full" onclick="goHome()">На главную</div>
-      `;
-    }
-
-    function renderNewCar() {
-      const savedKey = localStorage.getItem('or_api_key') || '';
-      const savedModel = localStorage.getItem('or_model') || 'google/gemini-2.5-flash';
-      return `
-        <div class="card">
-          <div class="card-h1" style="margin-bottom:6px;">Проверить другой автомобиль</div>
-          <div class="car-sub">Вставьте текст объявления (или ссылку + текст) и прикрепите скриншоты / PDF.</div>
-          <label class="file-drop" id="car-file-lbl">
-            📎 Прикрепить скриншоты объявления или PDF
-            <input id="car-files" type="file" accept=".pdf,image/*" multiple style="display:none;" onchange="onFilePick(this, 'car-file-lbl')" />
-          </label>
-          <textarea id="newcar-input" class="input-area" placeholder="Вставьте описание авто, год, пробег, цену или ссылку..."></textarea>
-          <button id="btn-car-run" class="btn btn-full btn-primary" onclick="processAIRequest('new_car')">Запустить разбор авто</button>
-        </div>
-
-        <div class="card">
-          <div class="box-label">⚙️ Настройки OpenRouter API (хранятся только в вашем телефоне)</div>
-          <input id="or-key-inp" type="password" value="${savedKey}" placeholder="sk-or-v1-..."
-            style="width:100%; background:var(--bg-card-inner); border:1px solid var(--border-subtle); border-radius:10px; padding:10px; color:var(--text-main); font-size:13px; margin-bottom:8px;" />
-          <input id="or-model-inp" type="text" value="${savedModel}" placeholder="google/gemini-2.5-flash"
-            style="width:100%; background:var(--bg-card-inner); border:1px solid var(--border-subtle); border-radius:10px; padding:10px; color:var(--text-main); font-size:13px; margin-bottom:8px;" />
-          <button class="btn btn-full" onclick="saveApiSettings()">💾 Сохранить ключ API</button>
-        </div>
-        <div class="btn btn-full" onclick="goHome()">На главную</div>
-      `;
-    }
-
-    function saveApiSettings() {
-      const k = document.getElementById('or-key-inp').value.trim();
-      const m = document.getElementById('or-model-inp').value.trim() || 'google/gemini-2.5-flash';
-      localStorage.setItem('or_api_key', k);
-      localStorage.setItem('or_model', m);
-      showToast('Настройки API сохранены!');
-    }
-    const SYSTEM_PROMPT_V2 = `Ты — профессиональный автоэксперт-подборщик в РФ с 15-летним стажем. Анализируешь текст объявлений, скриншоты и отчёты Автотеки о продаже авто с пробегом для покупателя (понятно новичку и профи).
-ПРАВИЛА:
-1. Пиши честно, по делу, без воды. Любой тех. термин расшифровывай в скобках простыми словами с последствиями для кошелька.
-2. ЗАЩИТА ОТ ГАЛЛЮЦИНАЦИЙ: Если прислана только «голая» ссылка без текста, фото или Автотеки — запрещено выдумывать пробег, владельцев или ДТП. Оценивай только модель, а для экземпляра ставь null (Нет данных).
-3. НЕЗАВИСИМОСТЬ: Завышенная цена не снижает балл авто (оценивается только в №7 «Цена»). Игнорируй статус «бронь» и плашки агрегаторов («выше/ниже рынка»).
-4. СКВОЗНОЙ ПЕРЕАНАЛИЗ: Если передан предыдущий JSON и новый отчёт Автотеки, объедини данные и пересчитай оценки экземпляра, пробег, юр. чистоту, кузов и вердикт.
-5. ОТВЕТ: Верни СТРОГО валидный JSON-объект без markdown-обёрток (без \`\`\`json).
-СТРУКТУРА JSON:
-{"car_title":"Марка Модель, Год","car_price":"Цена ₽","car_subtitle":"Пробег · Мотор · КПП · Комплектация · Город","has_autoteka":false,"verdict_badge":{"status":"Вердикт","score":6.0,"color":"yellow"},"summary":{"pros":"...","risks":"...","condition":"..."},"groups":[{"id":"overview","title":"Обзор и вердикт","score":6.0,"color":"yellow","summary_text":"..."},{"id":"finance","title":"Цена и расходы","score":5.0,"color":"yellow","summary_text":"..."},{"id":"tech","title":"Техника и узлы","score":6.0,"color":"yellow","summary_text":"..."},{"id":"deal","title":"Осмотр и сделка","score":6.0,"color":"yellow","summary_text":"..."}],"cards":[20 объектов]}
-Цвета color: 1-3="red", 4-6="yellow", 7-8="green", 9="blue", 10="purple", null="gray".
-20 КАРТОЧЕК строго по порядку id 1..20:
-1-6 (group_id:"overview"): 1.Об авто(Базово,blue), 2.Автомобиль(Важно,yellow), 3.Технические данные(Базово,blue), 4.Юр. чистота и ПТС(Критично,red), 5.Плюсы и минусы(Важно,yellow), 6.Итог и рейтинг(Критично,red).
-7-11 (group_id:"finance"): 7.Цена(Критично,red), 8.Стоимость владения(Важно,yellow), 9.Потенциальные вложения(Критично,red), 10.Ликвидность(Важно,yellow), 11.Возможный торг(Важно,yellow).
-12-16 (group_id:"tech"): 12.Двигатель(Критично,red), 13.Коробка передач(Критично,red), 14.Ходовая / Рулевое(Важно,yellow), 15.Кузов и ЛКП(Критично,red), 16.Салон и электрика(Базово,blue).
-17-20 (group_id:"deal"): 17.Пробег(Важно,yellow), 18.Стоп-факторы(Критично,red), 19.Что смотреть на месте(Важно,yellow,type:"checklist",checklist:["1. Документы: ...","2. Мотор: ...","3. КПП: ...","4. Кузов и электрика: ..."],model_score:null,instance_score:null), 20.Сообщение продавцу(Базово,blue,type:"message",message_template:"...",model_score:null,instance_score:null).
-Для обычных карточек (type:"standard") поля: id, group_id, type, title, importance, importance_color, model_score, instance_score, short_verdict, facts:[{label,value}], simple_words, model_pros:[], model_cons:[], instance_pros:[], instance_cons:[].`;
-
-    function fileToBase64(file) {
-      return new Promise((resolve, reject) => {
-        const r = new FileReader();
-        r.onload = () => resolve(r.result);
-        r.onerror = reject;
-        r.readAsDataURL(file);
-      });
-    }
-
-    async function processAIRequest(mode) {
-      const apiKey = (localStorage.getItem('or_api_key') || '').trim();
-      const model = (localStorage.getItem('or_model') || 'google/gemini-2.5-flash').trim();
-      if (!apiKey) {
-        showToast('Сначала укажите OpenRouter API ключ в настройках ниже!');
-        if (mode !== 'new_car') navigate({ view: 'new_car' });
-        return;
-      }
-
-      const textEl = document.getElementById(mode === 'autoteka' ? 'autoteka-input' : 'newcar-input');
-      const fileEl = document.getElementById(mode === 'autoteka' ? 'auto-files' : 'car-files');
-      const btnEl = document.getElementById(mode === 'autoteka' ? 'btn-auto-run' : 'btn-car-run');
-      const userText = textEl ? textEl.value.trim() : '';
-      const files = fileEl && fileEl.files ? Array.from(fileEl.files) : [];
-
-      if (!userText && !files.length) { showToast('Добавьте текст, ссылку или файл'); return; }
-
-      const oldBtnText = btnEl.textContent;
-      btnEl.textContent = '⏳ ИИ-эксперт анализирует (10–25 сек)...';
-      btnEl.disabled = true;
-
-      try {
-        let promptText = mode === 'autoteka'
-          ? `Выполни сквозной переанализ автомобиля с учётом нового отчёта Автотеки.\nТекущий отчёт JSON:\n${JSON.stringify(reportData)}\n\nНовые данные Автотеки:\n${userText}`
-          : `Проанализируй объявление о продаже автомобиля с пробегом:\n${userText}`;
-
-        const contentParts = [{ type: 'text', text: promptText }];
-        for (const f of files) {
-          const dataUrl = await fileToBase64(f);
-          if (f.type.startsWith('image/')) {
-            contentParts.push({ type: 'image_url', image_url: { url: dataUrl } });
-          } else {
-            contentParts.push({ type: 'file', file: { filename: f.name, file_data: dataUrl } });
-          }
-        }
-
-        const res = await fetch('https://openrouter.ai', {
-          method: 'POST',
-          headers: { 'Authorization': 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            model: model,
-            messages: [
-              { role: 'system', content: SYSTEM_PROMPT_V2 },
-              { role: 'user', content: contentParts }
-            ],
-            temperature: 0.2
-          })
-        });
-
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || 'Ошибка API ' + res.status);
-
-        let raw = data.choices[0].message.content.trim();
-        raw = raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-        const parsed = JSON.parse(raw);
-
-        if (!parsed.cards || parsed.cards.length < 20) throw new Error('Неполный ответ от модели');
-        if (mode === 'autoteka') parsed.has_autoteka = true;
-
-        reportData = parsed;
-        try { localStorage.setItem('last_car_report', JSON.stringify(reportData)); } catch (e) {}
-        showToast('Анализ завершён!');
-        goHome();
-      } catch (err) {
-        alert('Ошибка анализа: ' + err.message);
-      } finally {
-        btnEl.textContent = oldBtnText;
-        btnEl.disabled = false;
-      }
-    }
-
-    try {
-      const cached = localStorage.getItem('last_car_report');
-      if (cached) {
-        const parsedCache = JSON.parse(cached);
-        if (parsedCache && parsedCache.cards && parsedCache.cards.length === 20) reportData = parsedCache;
-      }
-    } catch (e) {}
-
-    function render() {
-      const app = document.getElementById('app');
-      if (state.view === 'home') app.innerHTML = renderHome();
-      else if (state.view === 'group') app.innerHTML = renderGroup();
-      else if (state.view === 'card') app.innerHTML = renderCard();
-      else if (state.view === 'matrix') app.innerHTML = renderMatrix();
-      else if (state.view === 'legend') app.innerHTML = renderLegend();
-      else if (state.view === 'autoteka') app.innerHTML = renderAutoteka();
-      else if (state.view === 'new_car') app.innerHTML = renderNewCar();
-    }
-
-    render();
-  </script>
+      </div>
+      <div class="plain-box">ИИ сопоставит данные Автотеки с объявлением и обновит оценки во всех 20 карточках.</div>
+    </div>
+    <div class="nav-grid">
+      <button class="btn primary" onclick="runAI(true)" ${state.loading?'disabled':''}>${state.loading ? '⏳ Пересчёт...' : '🔄 Обновить отчёт'}</button>
+      ${renderHomeBtn(1)}
+    </div>`;
+}
+function renderLegend() {
+  const rows = [
+    ['1–3 балла', 'Критично / Опасно — высокий риск крупных вложений или юр. проблем', 'var(--c-red)'],
+    ['4–6 баллов', 'Требует внимания — есть возрастные дефекты, нужен торг и диагностика', 'var(--c-yellow)'],
+    ['7–8 баллов', 'Хорошо — надёжное состояние выше среднего по рынку', 'var(--c-green)'],
+    ['9 баллов', 'Отлично — близко к идеалу для своего возраста', 'var(--c-blue)'],
+    ['10 баллов', 'Эталон — максимальная надёжность и прозрачность', 'var(--c-purple)']
+  ];
+  return `${renderTopbar()}
+    <div class="card" style="flex:1;">
+      <div class="car-title" style="margin-bottom:8px;">Индикация оценок</div>
+      ${rows.map(r => `<div class="fact-row" style="padding:7px 0;align-items:center;">
+        <span style="color:${r[2]};font-weight:700;min-width:78px;">● ${r[0]}</span>
+        <span style="color:#e5e7eb;font-size:11.5px;text-align:right;">${r[1]}</span>
+      </div>`).join('')}
+    </div>
+    <div class="nav-grid">${renderHomeBtn(0)}</div>`;
+}
+function renderReport() {
+  const rows = state.data.cards.map((c, idx) => `
+    <div class="report-row" onclick="nav('card', ${idx}, {type:'report'})">
+      <span><b>${c.id}.</b> ${c.title}</span>
+      <span style="font-size:11px;">Мод <b style="color:${scoreColor(c.mScore)}">${c.mScore}</b> | Экз <b style="color:${scoreColor(c.eScore)}">${c.eScore}</b></span>
+    </div>`).join('');
+  return `${renderTopbar()}
+    <div class="card" style="padding:6px 4px;">
+      <div class="car-title" style="padding:4px 8px 6px;">Весь отчёт (20 блоков)</div>
+      ${rows}
+    </div>
+    <div class="nav-grid">${renderHomeBtn(0)}</div>`;
+}
+async function runAI(isAutoteka) {
+  const raw = document.getElementById(isAutoteka ? 'autoInput' : 'adInput').value.trim();
+  if (!raw) { alert('Введите текст или ссылку объявления'); return; }
+  state.loading = true; render();
+  const urlMatch = raw.match(/https?:\/\/[^\s]+/);
+  const extractedUrl = urlMatch ? urlMatch[0] : (isAutoteka ? state.data.car_url : '');
+  const prompt = `Ты автоподборщик РФ с 15-летним стажем. Верни ТОЛЬКО валидный JSON строго по структуре текущего отчёта (car_title, car_price, car_subtitle, verdict_score, verdict_badge, summary{plus,risk,deal}, groups[4 шт с развёрнутым desc], cards[20 шт в порядке: 1 Об авто, 2 Оценка продавца, 3 Юридическая чистота, 4 Пробег и скрутка, 5 ДТП и кузов, 6 Итоговый вердикт, 7 Цена, 8 Ликвидность, 9 Потенциальные вложения, 10 Стоимость владения, 11 Возможный торг, 12 Двигатель, 13 Коробка передач, 14 Ходовая и рулевое, 15 Тормоза и шины, 16 Электрика и климат, 17 Регламент и ТО, 18 Документы и сделка, 19 Что смотреть на месте, 20 Сообщение продавцу]). В каждой карточке строго 5 пар в facts, подробные fullModel и fullInstance (по 2-3 аргумента + и -). Входные данные: ${raw}`;
+  try {
+    const res = await fetch('https://pollinations.ai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'openai', messages: [{ role: 'user', content: prompt }], response_format: { type: 'json_object' } })
+    });
+    const json = await res.json();
+    const parsed = JSON.parse(json.choices[0].message.content);
+    if (parsed.cards && parsed.cards.length === 20) {
+      parsed.car_url = extractedUrl;
+      state.data = parsed;
+      if (!isAutoteka) state.freeQuota.used = Math.min(state.freeQuota.total, state.freeQuota.used + 1);
+      state.screen = 'home';
+    } else { alert('ИИ вернул неполный формат, попробуйте добавить больше деталей об авто.'); }
+  } catch (e) { alert('Ошибка сети при обращении к ИИ: ' + e.message); }
+  state.loading = false; render();
+}
+function render() {
+  if (tg && tg.BackButton) {
+    if (state.screen === 'home') tg.BackButton.hide();
+    else tg.BackButton.show();
+  }
+  updateScrollLock();
+  const app = document.getElementById('app');
+  if (state.screen === 'home') app.innerHTML = renderHome();
+  else if (state.screen === 'group') app.innerHTML = renderGroup();
+  else if (state.screen === 'card') app.innerHTML = renderCard();
+  else if (state.screen === 'newcar') app.innerHTML = renderNewCar();
+  else if (state.screen === 'autoteka') app.innerHTML = renderAutoteka();
+  else if (state.screen === 'legend') app.innerHTML = renderLegend();
+  else if (state.screen === 'report') app.innerHTML = renderReport();
+}
+render();
+</script>
 </body>
 </html>
