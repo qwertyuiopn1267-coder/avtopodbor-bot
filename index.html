@@ -1,1001 +1,1100 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>АвтоПодбор Эксперт</title>
-<script src="https://telegram.org"></script>
-<style>
-:root {
-  --bg-chat: #0e1621;
-  --bg-panel: #17212b;
-  --bg-card: #182533;
-  --bg-quote: rgba(51, 144, 236, 0.14);
-  --quote-bar: #3390ec;
-  --accent: #3390ec;
-  --accent-grad: linear-gradient(135deg, #2b5278 0%, #3390ec 100%);
-  --role-switch-bg: linear-gradient(135deg, #d95f59 0%, #e58f48 100%);
-  --text-main: #f5f5f5;
-  --text-muted: #8a99a8;
-  --border: #23303e;
-}
-body.role-reseller {
-  --bg-chat: #12141c;
-  --bg-panel: #181a22;
-  --bg-card: #21242f;
-  --bg-quote: rgba(224, 122, 95, 0.15);
-  --quote-bar: #e07a5f;
-  --accent: #e07a5f;
-  --accent-grad: linear-gradient(135deg, #d95f59 0%, #e58f48 100%);
-  --role-switch-bg: linear-gradient(135deg, #2b5278 0%, #3390ec 100%);
-  --text-main: #f5f5f5;
-  --text-muted: #969ba8;
-  --border: #2a2e3b;
-}
-* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-html, body {
-  height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: var(--bg-chat); color: var(--text-main); overflow: hidden;
-}
-.chat-bg {
-  position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background-color: var(--bg-chat);
-  background-image: url("data:image/svg+xml,%3Csvg width='120' height='120' viewBox='0 0 120 120' xmlns='http://w3.org fill='none' stroke='%23ffffff' stroke-opacity='0.045' stroke-width='1.5'%3E%3Crect x='14' y='20' width='26' height='14' rx='4'/%3E%3Ccircle cx='20' cy='36' r='3'/%3E%3Ccircle cx='34' cy='36' r='3'/%3E%3Cpath d='M75 25l12-12m-3 15l12-12'/%3E%3Ccircle cx='82' cy='82' r='11'/%3E%3Cpath d='M82 76v6l4 4'/%3E%3Cpath d='M22 78l10-6 10 6v10l-10 6-10-6z'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 120px 120px;
-}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>АвтоПодбор Эксперт</title>
+  <script src="https://telegram.org"></script>
+  <style>
+    :root {
+      --bg-main: #0e1621;
+      --bg-card: #182533;
+      --bg-sub: #121c27;
+      --accent: #3390ec;
+      --accent-grad: linear-gradient(135deg, #2b5278, #3390ec);
+      --opp-grad: linear-gradient(135deg, #d95f59, #e58f48);
+      --text-main: #ffffff;
+      --text-muted: #8b9bb4;
+      --border: rgba(255, 255, 255, 0.08);
+      --pattern-color: rgba(51, 144, 236, 0.05);
+    }
+    body.role-reseller {
+      --bg-main: #12141c;
+      --bg-card: #21242f;
+      --bg-sub: #181b24;
+      --accent: #e07a5f;
+      --accent-grad: linear-gradient(135deg, #d95f59, #e58f48);
+      --opp-grad: linear-gradient(135deg, #2b5278, #3390ec);
+      --pattern-color: rgba(224, 122, 95, 0.05);
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(var(--pattern-color) 1.5px, transparent 1.5px),
+        radial-gradient(var(--pattern-color) 1px, transparent 1px);
+      background-size: 36px 36px;
+      background-position: 0 0, 18px 18px;
+      z-index: 0;
+    }
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    .top-header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: rgba(14, 22, 33, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    body.role-reseller .top-header {
+      background: rgba(18, 20, 28, 0.92);
+    }
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .brand-tag {
+      background: rgba(51, 144, 236, 0.18);
+      color: var(--accent);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .header-action-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chat-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scroll-behavior: smooth;
+    }
 
-.app-wrap {
-  position: relative; z-index: 1; display: flex; flex-direction: column;
-  height: 100dvh; max-width: 540px; margin: 0 auto;
-}
-.top-bar {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 10px 14px; background: var(--bg-panel);
-  border-bottom: 1px solid var(--border); flex-shrink: 0;
-}
-.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
-.user-badge {
-  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 12px;
-  background: var(--bg-quote); color: var(--accent); border: 1px solid var(--border);
-}
-.chat-feed {
-  flex: 1; overflow-y: auto; padding: 12px 12px 18px;
-  display: flex; flex-direction: column; gap: 10px; scroll-behavior: smooth;
-}
-.msg {
-  max-width: 90%; padding: 10px 13px; border-radius: 16px;
-  font-size: 14px; line-height: 1.42; position: relative;
-  overflow-wrap: anywhere; word-break: break-word;
-}
-.msg-bot {
-  align-self: flex-start; background: var(--bg-card);
-  border: 1px solid var(--border); border-bottom-left-radius: 4px;
-}
-.msg-user {
-  align-self: flex-end; max-width: 82%; color: #ffffff;
-  background: var(--accent-grad); border-bottom-right-radius: 4px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-}
-.quote-box {
-  background: var(--bg-quote); border-left: 3px solid var(--quote-bar);
-  border-radius: 6px; padding: 6px 9px; margin-bottom: 7px; font-size: 13px;
-}
-.quote-author { font-weight: 700; color: var(--accent); margin-bottom: 2px; font-size: 12px; }
-.msg-time {
-  display: block; text-align: right; font-size: 11px;
-  opacity: 0.72; margin-top: 4px;
-}
-.report-card {
-  width: 100%; max-width: 100%; background: var(--bg-card);
-  border: 1px solid var(--border); border-radius: 16px; padding: 13px;
-}
-.report-meta {
-  display: flex; justify-content: space-between; align-items: flex-start;
-  gap: 8px; margin-bottom: 10px;
-}
-.report-badge {
-  display: inline-block; font-size: 11px; font-weight: 600;
-  color: #4ade80; margin-bottom: 4px;
-}
-.car-title { font-size: 16px; font-weight: 700; line-height: 1.25; }
-.car-sub { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
-.fav-btn {
-  background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border);
-  color: var(--text-main); border-radius: 10px; padding: 6px 10px;
-  font-size: 12px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
-}
-.fav-btn.active { border-color: #facc15; color: #facc15; }
-.scales-grid {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;
-}
-.scale-box {
-  background: rgba(0, 0, 0, 0.22); border: 1px solid var(--border);
-  border-radius: 10px; padding: 8px 10px;
-}
-.scale-top {
-  display: flex; justify-content: space-between; font-size: 11px;
-  color: var(--text-muted); margin-bottom: 5px;
-}
-.scale-score { font-weight: 700; color: var(--text-main); }
-.scale-bar { height: 5px; background: rgba(255, 255, 255, 0.1); border-radius: 4px; overflow: hidden; }
-.scale-fill { height: 100%; border-radius: 4px; }
-.fill-green { background: #22c55e; }
-.fill-yellow { background: #eab308; }
-.fill-red { background: #ef4444; }
-.sec-header {
-  font-size: 11px; font-weight: 700; text-transform: uppercase;
-  letter-spacing: 0.4px; color: var(--accent); margin: 11px 0 6px;
-}
-.point-item { padding: 7px 0; border-top: 1px solid rgba(255, 255, 255, 0.06); }
-.point-title { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
-.point-text { font-size: 13px; color: #d5dce4; line-height: 1.38; }
+    .msg-bot {
+      align-self: flex-start;
+      max-width: 96%;
+      width: 100%;
+      background: var(--bg-card);
+      border-left: 3px solid var(--accent);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.45;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+    .msg-user {
+      align-self: flex-end;
+      max-width: 84%;
+      background: var(--accent-grad);
+      color: #ffffff;
+      border-radius: 16px 16px 4px 16px;
+      padding: 10px 14px;
+      font-size: 14px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .dash-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      width: 100%;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+    }
+    .dash-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .dash-kicker {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+    .dash-title {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .dash-pill {
+      background: rgba(51, 144, 236, 0.16);
+      color: #5ea8f5;
+      border: 1px solid rgba(51, 144, 236, 0.35);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    body.role-reseller .dash-pill {
+      background: rgba(224, 122, 95, 0.16);
+      color: #f0957d;
+      border-color: rgba(224, 122, 95, 0.35);
+    }
 
-.detail-toggle {
-  display: inline-block; margin-top: 5px; font-size: 11px; font-weight: 600;
-  color: var(--accent); background: var(--bg-quote); border: 1px solid var(--border);
-  border-radius: 7px; padding: 3px 8px; cursor: pointer;
-}
-.detail-body {
-  display: none; margin-top: 6px; padding: 7px 9px; font-size: 12px;
-  line-height: 1.4; color: #cbd5e1; background: rgba(0, 0, 0, 0.25);
-  border-left: 2px solid var(--accent); border-radius: 6px;
-}
-.detail-body.open { display: block; }
-.card-actions {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 12px;
-}
-.card-action-btn {
-  padding: 9px 10px; border-radius: 10px; font-size: 12px; font-weight: 600;
-  background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border);
-  color: var(--text-main); cursor: pointer; text-align: center;
-}
-.card-action-btn.full { grid-column: 1 / -1; }
-.upgrade-cta {
-  width: 100%; margin-top: 11px; padding: 11px 12px; border-radius: 11px;
-  border: none; background: var(--accent-grad); color: #ffffff;
-  font-size: 13px; font-weight: 700; cursor: pointer;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
-}
-.upgrade-cta.pulse { animation: pulseGlow 1.6s infinite; }
-@keyframes pulseGlow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(51, 144, 236, 0.55); }
-  50% { box-shadow: 0 0 0 7px rgba(51, 144, 236, 0); }
-}
-.criteria-card {
-  background: rgba(0, 0, 0, 0.2); border: 1px solid var(--border);
-  border-radius: 11px; padding: 9px 11px; margin-top: 7px;
-}
-.stoplist-box {
-  background: rgba(239, 68, 68, 0.12); border-left: 3px solid #ef4444;
-  border-radius: 8px; padding: 8px 10px; margin-top: 9px; font-size: 13px;
-}
+    .meters-box {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 12px;
+    }
+    .meters-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .meter-label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .meter-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+    .seg-bar {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 3px;
+    }
+    .seg {
+      height: 5px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .seg.green { background: #34c759; }
+    .seg.amber { background: #ff9f0a; }
+    .seg.red { background: #ff453a; }
+    .meter-more-btn {
+      width: 100%;
+      margin-top: 9px;
+      padding-top: 7px;
+      border: none;
+      border-top: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+    }
+    .meter-more-body {
+      display: none;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 12px;
+      color: #cfd8e3;
+      line-height: 1.4;
+    }
+    .meter-more-body.open { display: block; }
+    .facts-box {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .facts-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .fact-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 5px 0;
+      font-size: 13px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+    .fact-row:last-child { border-bottom: none; }
+    .fact-k { color: var(--text-muted); }
+    .fact-v { font-weight: 600; text-align: right; }
+    .plain-box {
+      background: rgba(51, 144, 236, 0.12);
+      border: 1px solid rgba(51, 144, 236, 0.32);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    body.role-reseller .plain-box {
+      background: rgba(224, 122, 95, 0.12);
+      border-color: rgba(224, 122, 95, 0.32);
+    }
+    .plain-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 5px;
+    }
+    .plain-text {
+      font-size: 13px;
+      line-height: 1.45;
+      color: #e8eef5;
+    }
+    .acc-btn, .back-parent-btn, .upgrade-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-sub);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .upgrade-btn {
+      background: var(--accent-grad);
+      border: none;
+    }
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    .item-row-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      padding: 10px 12px;
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      color: var(--text-main);
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .item-row-num {
+      color: var(--accent);
+      font-weight: 700;
+      margin-right: 6px;
+    }
+    .bottom-dock {
+      flex-shrink: 0;
+      background: rgba(14, 22, 33, 0.96);
+      border-top: 1px solid var(--border);
+      padding: 8px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    body.role-reseller .bottom-dock {
+      background: rgba(18, 20, 28, 0.96);
+    }
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .mode-btn {
+      padding: 7px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
 
-.bottom-dock {
-  background: var(--bg-panel); border-top: 1px solid var(--border);
-  padding: 8px 10px 10px; flex-shrink: 0; z-index: 5;
-}
-.mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 7px; }
-.mode-tab {
-  padding: 7px 8px; border-radius: 10px; font-size: 12px; font-weight: 600;
-  background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border);
-  color: var(--text-muted); cursor: pointer; text-align: center;
-}
-.mode-tab.active {
-  background: var(--accent-grad); color: #ffffff; border-color: transparent;
-}
-.input-row { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; }
-.attach-btn, .send-btn {
-  width: 38px; height: 38px; border-radius: 11px; border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.06); color: var(--text-main);
-  font-size: 16px; cursor: pointer; flex-shrink: 0;
-}
-.send-btn { background: var(--accent-grad); color: #ffffff; border: none; }
-.chat-input {
-  flex: 1; height: 38px; border-radius: 11px; border: 1px solid var(--border);
-  background: rgba(0, 0, 0, 0.28); color: var(--text-main);
-  padding: 0 12px; font-size: 13px; outline: none;
-}
-.grid-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 7px; }
-.dock-btn {
-  padding: 8px 8px; border-radius: 10px; font-size: 12px; font-weight: 600;
-  background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border);
-  color: var(--text-main); cursor: pointer; text-align: center;
-}
-.dock-btn.role-btn {
-  background: var(--role-switch-bg); color: #ffffff; border-color: transparent;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-}
-.info-strip {
-  display: flex; justify-content: space-between; align-items: center;
-  font-size: 11px; color: var(--text-muted); padding: 2px 4px 0;
-}
-.info-link { cursor: pointer; color: var(--text-main); font-weight: 500; }
-.overlay {
-  position: fixed; inset: 0; z-index: 30; background: rgba(8, 12, 18, 0.86);
-  display: none; align-items: center; justify-content: center; padding: 16px;
-}
-.overlay.open { display: flex; }
-.modal-box {
-  width: 100%; max-width: 440px; max-height: 86dvh; overflow-y: auto;
-  background: var(--bg-panel); border: 1px solid var(--border);
-  border-radius: 18px; padding: 18px 16px; position: relative;
-}
-.modal-title { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
-.modal-desc { font-size: 13px; color: #d5dce4; line-height: 1.45; margin-bottom: 14px; }
-.modal-input {
-  width: 100%; height: 42px; border-radius: 11px; border: 1px solid var(--border);
-  background: rgba(0, 0, 0, 0.3); color: #ffffff; padding: 0 12px;
-  font-size: 14px; margin-bottom: 12px; outline: none;
-}
-.btn-primary {
-  width: 100%; padding: 11px; border-radius: 11px; border: none;
-  background: var(--accent-grad); color: #ffffff; font-size: 14px;
-  font-weight: 700; cursor: pointer; margin-bottom: 8px;
-}
-.btn-ghost {
-  width: 100%; padding: 9px; border-radius: 11px; border: 1px solid var(--border);
-  background: transparent; color: var(--text-muted); font-size: 13px; cursor: pointer;
-}
-.option-card {
-  border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04);
-  border-radius: 12px; padding: 11px 12px; margin-bottom: 8px; cursor: pointer;
-}
-.option-card.active { border-color: var(--accent); background: var(--bg-quote); }
-.option-head { display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; margin-bottom: 3px; }
-.option-sub { font-size: 12px; color: var(--text-muted); line-height: 1.38; }
-.tour-banner {
-  position: fixed; left: 12px; right: 12px; bottom: 178px; z-index: 25;
-  max-width: 516px; margin: 0 auto; background: var(--bg-panel);
-  border: 2px solid var(--accent); border-radius: 14px; padding: 12px 14px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55); display: none;
-}
-.tour-banner.open { display: block; }
-.tour-arrow { color: var(--accent); font-weight: 700; font-size: 13px; margin-bottom: 4px; }
-</style>
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 4px 6px;
+    }
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 18px;
+      padding: 4px 6px;
+      cursor: pointer;
+    }
+    .chat-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-size: 14px;
+      min-width: 0;
+    }
+    .send-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .grid-2x2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .dock-btn {
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dock-btn.role-swap {
+      background: var(--opp-grad);
+      border: none;
+    }
+
+    .info-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 2px 4px 0;
+    }
+    .info-link {
+      background: none;
+      border: none;
+      color: inherit;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 12, 18, 0.88);
+      backdrop-filter: blur(6px);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .overlay.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+    }
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .modal-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+    .tour-arrow {
+      display: inline-block;
+      color: var(--accent);
+      font-weight: 700;
+      animation: bounceX 1s infinite alternate;
+    }
+    @keyframes bounceX {
+      from { transform: translateX(0); }
+      to { transform: translateX(5px); }
+    }
+  </style>
 </head>
 <body>
-<div class="chat-bg"></div>
-<div class="app-wrap">
-  <header class="top-bar">
-    <div class="brand">🚘 АвтоПодбор Эксперт</div>
-    <div class="user-badge" id="headerBadge">Гость · РФ/ЦФО</div>
-  </header>
+  <div class="app-shell">
+    <header class="top-header">
+      <div class="brand-box">
+        <span>🚘 АвтоПодбор Эксперт</span>
+        <span class="brand-tag">бот</span>
+      </div>
+      <button class="header-action-btn" onclick="openRegionInfo()">О · РФ/ЦФО</button>
+    </header>
 
-  <main class="chat-feed" id="chatFeed"></main>
+    <main class="chat-feed" id="chatFeed"></main>
 
-  <div class="tour-banner" id="tourBanner">
-    <div class="tour-arrow" id="tourArrow">⬇ Шаг 1 из 3</div>
-    <div class="modal-desc" id="tourText" style="margin-bottom:9px;"></div>
-    <div style="display:flex;gap:8px;">
-      <button class="btn-primary" id="tourNextBtn" style="margin:0;">Понятно, далее</button>
-      <button class="btn-ghost" id="tourSkipBtn" style="width:auto;padding:9px 12px;">Пропустить</button>
-    </div>
+    <footer class="bottom-dock">
+      <div class="mode-switch">
+        <button class="mode-btn active" id="modeLinkBtn" onclick="setInputMode('link')">🔗 Прислать объявление</button>
+        <button class="mode-btn" id="modeCritBtn" onclick="setInputMode('criteria')">🎯 Подобрать по критериям</button>
+      </div>
+
+      <div class="input-row">
+        <button class="icon-btn" onclick="openVideo360Modal()" title="Обзор 360°">📎</button>
+        <input class="chat-input" id="userInput" type="text" placeholder="Вставьте ссылку с Авито, Авто.ру или Дром" onkeydown="if(event.key==='Enter') handleSend()">
+        <button class="send-btn" onclick="handleSend()">➤</button>
+      </div>
+
+      <div class="grid-2x2">
+        <button class="dock-btn" onclick="openAboutTariffs()">ℹ О тарифах</button>
+        <button class="dock-btn" id="tariffSelectBtn" onclick="openTariffPicker()">📋 Тариф: 75 ₽</button>
+        <button class="dock-btn role-swap" onclick="handleRoleSwapClick()">🔄 Сменить роль</button>
+        <button class="dock-btn" onclick="openUpgradeModal()">🔍 Подробный разбор</button>
+      </div>
+
+      <div class="info-bar">
+        <span id="infoRole">👤 Для себя</span>
+        <button class="info-link" id="infoFav" onclick="openFavorites()">⭐ Избранное (0)</button>
+        <button class="info-link" id="infoBal" onclick="openWalletModal()">💳 Баланс: 0 ₽</button>
+        <button class="info-link" onclick="resetApp()">↺ Сброс</button>
+      </div>
+    </footer>
   </div>
-
-  <footer class="bottom-dock">
-    <div class="mode-tabs">
-      <button class="mode-tab active" id="tabLink" onclick="setInputMode('link')">🔗 Прислать объявление</button>
-      <button class="mode-tab" id="tabCriteria" onclick="setInputMode('criteria')">🎯 Подобрать по критериям</button>
-    </div>
-    <div class="input-row">
-      <button class="attach-btn" title="Прикрепить Автотеку или видео" onclick="openAttachMenu()">📎</button>
-      <input class="chat-input" id="mainInput" type="text" placeholder="Вставьте ссылку с Авито, Авто.ру или Дрома">
-      <button class="send-btn" onclick="handleSend()">➤</button>
-    </div>
-    <div class="grid-2x2">
-      <button class="dock-btn" onclick="openAboutTariffs()">ℹ О тарифах</button>
-      <button class="dock-btn" id="tariffBtn" onclick="openTariffModal()">📋 Тариф: 75 ₽</button>
-      <button class="dock-btn role-btn" onclick="handleRoleSwitchClick()">🔄 Сменить роль</button>
-      <button class="dock-btn" onclick="openUpgradeModal()">🔍 Подробный разбор</button>
-    </div>
-    <div class="info-strip">
-      <span class="info-link" id="roleLabel" onclick="handleRoleSwitchClick()">👤 Для себя</span>
-      <span class="info-link" id="favLabel" onclick="openFavoritesModal()">⭐ Избранное (0)</span>
-      <span class="info-link" id="balLabel" onclick="openWalletModal()">💳 Баланс: 0 ₽</span>
-      <span class="info-link" onclick="resetChatFeed()">↺ Сброс</span>
-    </div>
-  </footer>
-</div>
-<div class="overlay" id="welcomeScreen">
-  <div class="modal-box">
-    <div class="modal-title">🚘 АвтоПодбор Эксперт</div>
-    <div class="modal-desc">
-      Честный отсев автохлама по объявлениям Авито, Авто.ру и Дрома дома за 10–15 секунд — до траты денег и времени на выезды.<br><br>
-      🎁 <b>Акция первого запуска:</b> пройдите короткое обучение за 15 секунд и получите <b>бесплатный разбор авто (7/20)</b> и <b>2 бесплатных подбора моделей</b> под ваш бюджет.
-    </div>
-    <button class="btn-primary" onclick="goToNameScreen()">Начать за 15 секунд</button>
-    <button class="btn-ghost" onclick="confirmSkipOnboarding()">Пропустить обучение</button>
+  <div class="overlay" id="modalOverlay" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box" id="modalBody"></div>
   </div>
-</div>
-
-<div class="overlay" id="nameScreen">
-  <div class="modal-box">
-    <div class="modal-title">👋 Давайте познакомимся</div>
-    <div class="modal-desc">Как к вам обращаться в отчётах и сценариях звонка продавцу?</div>
-    <input class="modal-input" id="userNameInput" type="text" placeholder="Например: Илья">
-    <button class="btn-primary" onclick="saveNameAndStartTour()">Далее</button>
-    <button class="btn-ghost" onclick="confirmSkipOnboarding()">Пропустить обучение</button>
-  </div>
-</div>
-
-<div class="overlay" id="universalModal">
-  <div class="modal-box">
-    <div class="modal-title" id="modalTitle"></div>
-    <div id="modalBody"></div>
-    <button class="btn-ghost" style="margin-top:8px;" onclick="closeModal()">Закрыть</button>
-  </div>
-</div>
-
-<script>
-
-const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-if (tg) { tg.ready(); tg.expand(); }
-
-const DEFAULT_STATE = {
-  userName: "",
-  role: "self",
-  inputMode: "link",
-  tariffSelf: 75,
-  tariffReseller: 35,
-  balance: 0,
-  freeCheckLeft: 1,
-  freeCriteriaLeft: 2,
-  firstAutotekaFree: true,
-  onboardingDone: false,
-  tourBonusUsed: false,
-  tourStep: 0,
-  region: "Владимир и ЦФО",
-  currentCar: null,
-  favorites: []
-};
-
-let state = Object.assign({}, DEFAULT_STATE);
-
-function loadState() {
-  try {
-    const saved = localStorage.getItem("avtopodbor_v3");
-    if (saved) state = Object.assign({}, DEFAULT_STATE, JSON.parse(saved));
-  } catch (e) {}
-}
-
-function saveState() {
-  try { localStorage.setItem("avtopodbor_v3", JSON.stringify(state)); } catch (e) {}
-}
-
-function nowTime() {
-  const d = new Date();
-  const h = String(d.getHours()).padStart(2, "0");
-  const m = String(d.getMinutes()).padStart(2, "0");
-  return h + ":" + m;
-}
-const SELF_TARIFFS = [
-  { price: 25, code: "3/20", title: "⚡ Быстрый отсев", desc: "3 главных стоп-фактора за 10 сек + цветовая шкала (Модель / Экземпляр) + зачёт 25 ₽." },
-  { price: 75, code: "7/20", title: "📖 Вердикт по модели и рынку", desc: "Шкала по узлам + оценка модели с завода (ДВС, КПП, кузов, цена РФ/ЦФО, налог) + общая рецензия." },
-  { price: 125, code: "15/20", title: "💬 Сценарий звонка и торг", desc: "Всё из 75 ₽ + риски пробега, смета вложений, вопросы продавцу, торг у капота, PDF-шпаргалка, доступ к Автотеке (100 ₽) и Обзору 360° (200 ₽)." },
-  { price: 200, code: "20/20", title: "🔍 Полный рентген + фото", desc: "Все 20 пунктов + ИИ-аудит фото (зазоры, перекрасы, скрутка), вкладки «Детально», PDF-шпаргалка, 1-я Автотека 0 ₽, Обзор 360° за 150 ₽." }
-];
-
-const RESELLER_TARIFFS = [
-  { price: 35, code: "1/17", title: "⚡ Экспресс", desc: "Быстрый фильтр ликвидности и маржи + 100% зачёт 35 ₽ при углублении." },
-  { price: 100, code: "3/17", title: "📊 Перекуп Базовый", desc: "Ликвидность, расчёт маржи и входной цены + бесплатная PDF-шпаргалка у капота." },
-  { price: 350, code: "17/17", title: "🏆 Перекуп Профи", desc: "Все 17 строк (Дома, В поле, Продажа) + «Копировать всё» + «Регион реализации» + 1-я Автотека 0 ₽ + PDF-шпаргалка." }
-];
-
-const YOOKASSA_BONUS = [
-  { pay: 800, bonus: 200, total: 1000, hit: false },
-  { pay: 1100, bonus: 300, total: 1400, hit: false },
-  { pay: 1400, bonus: 400, total: 1750, hit: false },
-  { pay: 2100, bonus: 700, total: 2800, hit: true }
-];
-
-const REGIONS_LIST = [
-  "Владимир и Владимирская обл.",
-  "Москва и Московская обл.",
-  "Нижний Новгород и обл.",
-  "Иваново и Ярославль (ЦФО)",
-  "Казань и Поволжье",
-  "Санкт-Петербург и ЛО",
-  "Краснодар и ЮФО"
-];
-const SELF_POINTS = [
-  { id: 1, sec: "1. Обзор и вердикт", dot: "🟡", title: "1. Главный вердикт Эксперта", text: "Смотреть вживую только после подтверждения торга от 35 000 ₽ по телефону.", detail: "Модель сама по себе надёжная, но по косвенным признакам пробег выше заявленного, а передний бампер снимался." },
-  { id: 2, sec: "1. Обзор и вердикт", dot: "🔴", title: "2. Стоп-фактор №1: Признаки скрутки пробега", text: "Износ боковины водительского кресла и обода руля соответствует 175–190 тыс. км вместо 115 тыс. км.", detail: "На пробеге 115 тыс. км у этой серии кожа руля остаётся матовой, здесь виден глянец и залом поролона слева." },
-  { id: 3, sec: "1. Обзор и вердикт", dot: "🟡", title: "3. Стоп-фактор №2: История и расчёты", text: "Возможен расчёт по переднему бамперу и фаре в базе страховых выплат.", detail: "Зазор между капотом и левым крылом шире правого на 2–3 мм, оттенок бампера слегка теплее крыла." },
-  { id: 4, sec: "2. Цена и расходы", dot: "🟢", title: "4. Оценка цены по рынку РФ и ЦФО", text: "Цена в середине рынка по Владимиру и ЦФО (средняя вилка 910 000 – 985 000 ₽).", detail: "С учётом предстоящего ТО и резины справедливая цена покупки — 905 000 – 915 000 ₽." },
-  { id: 5, sec: "2. Цена и расходы", dot: "🟢", title: "5. Надёжность двигателя с завода", text: "Ресурсный атмосферный цепной мотор 1.6 (до 300 тыс. км без капремонта при замене масла раз в 8 тыс. км).", detail: "Важно проверить состояние катализатора эндоскопом: его разрушение может дать задиры в цилиндрах." },
-  { id: 6, sec: "2. Цена и расходы", dot: "🟢", title: "6. Надёжность коробки передач и кузова", text: "Классический 6-ступенчатый автомат ходит 250+ тыс. км; кузов оцинкован, слабые места — кромка крыши и арки.", detail: "При тестовой поездке проверьте отсутствие пинков при переключении с R на D на прогретой коробке." },
-  { id: 7, sec: "2. Цена и расходы", dot: "🟢", title: "7. Расход, налог и ОСАГО", text: "Расход 8.5–9.5 л в городе, транспортный налог во Владимире и ЦФО — до 3 500 ₽/год.", detail: "Запчасти и расходники всегда в наличии по ЦФО, стоимость планового ТО — около 9 500 ₽." },
-  { id: 8, sec: "2. Цена и расходы", dot: "🟡", title: "8. Смета ближайших вложений", text: "Заложить 32 000 – 45 000 ₽ в первые 2 месяца (масло АКПП, цепь ГРМ, тормозные диски).", detail: "На реальном пробеге ~180 тыс. км подходит регламентная замена цепи ГРМ (22 000 ₽ с работой) и масла в АКПП (11 000 ₽)." },
-  { id: 9, sec: "2. Цена и расходы", dot: "🟢", title: "9. Ликвидность при перепродаже через 2–3 года", text: "Высокая ликвидность в ЦФО: продаётся за 10–18 дней с минимальной потерей в цене.", detail: "Связка 1.6 + классический автомат — самая востребованная на вторичном рынке региона." },
-  { id: 10, sec: "3. Техника и узлы", dot: "🟡", title: "10. Проверка катализатора и эндоскопия", text: "Обязательна проверка состояния керамики катализатора перед покупкой.", detail: "Крошка от разрушенного катализатора затягивается в цилиндры; удаление и прошивка обойдутся в 14 000 ₽." }
-];
-
-const SELF_POINTS_PART2 = [
-  { id: 11, sec: "3. Техника и узлы", dot: "🟢", title: "11. Подвеска и рулевая рейка", text: "Простая балка сзади и МакФерсон спереди; проверить стук рулевой рейки на мелких кочках.", detail: "Втулка электроусилителя руля меняется за 3 500 ₽ вместе с работой." },
-  { id: 12, sec: "3. Техника и узлы", dot: "🟡", title: "12. Электрика, климат и обогревы", text: "Проверить работу кондиционера, обогрева лобового стекла и кнопок на руле.", detail: "На пробеге за 150 тыс. км часто перетирается подрулевой шлейф (замена 4 500 ₽)." },
-  { id: 13, sec: "3. Техника и узлы", dot: "🟡", title: "13. Сценарий звонка продавцу", text: "Спросить: 1) Вы вписаны в ПТС? 2) Оригинал ли ПТС и сколько мест? 3) Какие элементы красились? 4) Готовы на эндоскопию?", detail: "Если продавец уходит от ответа про ПТС или отказывается от диагностики — экономим время и не едем." },
-  { id: 14, sec: "4. Осмотр и сделка", dot: "🟢", title: "14. Аргументы для торга у капота", text: "Аргументированный торг 35 000 – 45 000 ₽ за несоответствие пробега, окрас бампера и замену цепи ГРМ.", detail: "Покажите продавцу залом боковины кресла и расчёт стоимости замены цепи ГРМ (22 000 ₽) + масла АКПП (11 000 ₽)." },
-  { id: 15, sec: "4. Осмотр и сделка", dot: "🟢", title: "15. Чек-лист документов при сделке", text: "Сверить VIN под лобовым и на стойке, проверить запреты ФССП и залоги в Реестре залогов.", detail: "Оформлять ДКП строго с собственником, вписанным в ПТС, с указанием полной суммы в договоре." },
-  { id: 16, sec: "4. Осмотр и сделка", dot: "🟡", title: "16. ИИ-аудит фото: зазоры и геометрия", text: "Неравномерный зазор капота и левого переднего крыла (разница ~2.5 мм).", detail: "Рекомендуется промерить толщиномером левое крыло, капот и стойку лобового стекла." },
-  { id: 17, sec: "4. Осмотр и сделка", dot: "🟡", title: "17. ИИ-аудит фото: разнотон и перекрасы", text: "Передний бампер имеет лёгкий оттенок; болты крепления крыла со следами срыва краски.", detail: "Силовые элементы (лонжероны и стаканы) по фото без складок, вероятно был косметический ремонт." },
-  { id: 18, sec: "4. Осмотр и сделка", dot: "🔴", title: "18. ИИ-аудит фото: косвенный пробег салона", text: "Педаль тормоза стёрта до металла на правом углу, водительское кресло продавлено.", detail: "Совокупность износа салона указывает на реальный пробег около 180 тыс. км." },
-  { id: 19, sec: "4. Осмотр и сделка", dot: "🟢", title: "19. Проверка маркировки стёкол и фар", text: "Лобовое стекло менялось (неоригинал), боковые стёкла заводские одного года.", detail: "Замена лобового для машины 2016 года нормальна, но проверьте рамку на наличие жучков." },
-  { id: 20, sec: "4. Осмотр и сделка", dot: "🟢", title: "20. Итоговая стратегия покупки", text: "Брать можно при снижении цены до 910 000 ₽ и чистой эндоскопии цилиндров.", detail: "Если продавец не уступает ниже 935 000 ₽ — лучше переключиться на следующий вариант из подборки." }
-];
-
-const ALL_SELF_POINTS = SELF_POINTS.concat(SELF_POINTS_PART2);
-
-const RESELLER_POINTS = [
-  { id: 1, zone: "ДОМА", dot: "🟢", title: "[ДОМА] 1. Экспресс-фильтр ликвидности и маржи", text: "Ликвидность 9/10. Потенциальная чистая маржа после торга: 55 000 – 75 000 ₽." },
-  { id: 2, zone: "ДОМА", dot: "🟢", title: "[ДОМА] 2. Целевая цена выкупа (потолок входа)", text: "Забирать строго до 885 000 ₽; при цене выше 905 000 ₽ маржа съедается предпродажкой." },
-  { id: 3, zone: "ДОМА", dot: "🟡", title: "[ДОМА] 3. Прогноз цены продажи в регионе", text: "Средняя цена реализации в ЦФО после лёгкой подготовки — 980 000 – 995 000 ₽." },
-  { id: 4, zone: "ДОМА", dot: "🔴", title: "[ДОМА] 4. Риск скрутки и баз Автотеки", text: "Салон на 180 тыс. км при заявленных 115 тыс. км — нужен корректирующий аргумент при звонке." },
-  { id: 5, zone: "ДОМА", dot: "🟡", title: "[ДОМА] 5. Юридическая чистота и ПТС", text: "Проверить количество свободных мест в ПТС и отсутствие ограничений на регдействия." },
-  { id: 6, zone: "ДОМА", dot: "🟢", title: "[ДОМА] 6. Скрипт перехвата объявления по телефону", text: "«Готов приехать с наличными через час, если по базе без тотала и отдадите за 880 тыс. ₽»." },
-  { id: 7, zone: "В ПОЛЕ", dot: "🟡", title: "[В ПОЛЕ] 7. Карта замеров толщиномером", text: "Пробить левое переднее крыло, капот, левую стойку и проём водительской двери." },
-  { id: 8, zone: "В ПОЛЕ", dot: "🟢", title: "[В ПОЛЕ] 8. Экспресс-тест мотора 1.6 и АКПП", text: "Проверить стук на холодную, заглянуть в выхлопную трубу (наличие нагара от масла)." },
-  { id: 9, zone: "В ПОЛЕ", dot: "🟡", title: "[В ПОЛЕ] 9. Осмотр силовых точек и герметика", text: "Сверить заводской герметик на стаканах и болты крепления передней панели (телевизора)." },
-  { id: 10, zone: "В ПОЛЕ", dot: "🟢", title: "[В ПОЛЕ] 10. Чек-лист сбивания цены у капота", text: "Минус 20к за резину, минус 15к за цепь ГРМ, минус 15к за окрас передка и пробег." },
-  { id: 11, zone: "В ПОЛЕ", dot: "🟢", title: "[В ПОЛЕ] 11. Оформление договора (ДКП)", text: "Проверить паспорт продавца по базе МВД и зафиксировать дату/время передачи авто в ДКП." },
-  { id: 12, zone: "ПРОДАЖА", dot: "🟢", title: "[ПРОДАЖА] 12. Бюджет и план предпродажки", text: "Полировка фар, химчистка водительского кресла, чернение резины — бюджет до 7 500 ₽." },
-  { id: 13, zone: "ПРОДАЖА", dot: "🟢", title: "[ПРОДАЖА] 13. Срок экспозиции (оборачиваемость)", text: "Ожидаемый срок продажи по Владимиру и ЦФО — 9–14 дней, в Москве — 5–8 дней." },
-  { id: 14, zone: "ПРОДАЖА", dot: "🟢", title: "[ПРОДАЖА] 14. Лучший регион сбыта", text: "Максимальный спрос: Владимирская обл., Иваново, Ярославль и ближнее Подмосковье." },
-  { id: 15, zone: "ПРОДАЖА", dot: "🟡", title: "[ПРОДАЖА] 15. Отработка возражений покупателя", text: "Подготовить заказ-наряд на свежее ТО и замеры толщиномером силового каркаса." },
-  { id: 16, zone: "ПРОДАЖА", dot: "🟢", title: "[ПРОДАЖА] 16. Продающий заголовок и акценты", text: "Упор в объявлении: «Надёжный атмосферник 1.6 + классический автомат, зелёная автотека»." },
-  { id: 17, zone: "ПРОДАЖА", dot: "🟢", title: "[ПРОДАЖА] 17. Точка безубыточности сделки", text: "С учётом предпродажки и расходов на дорогу порог выхода в ноль — 898 000 ₽." }
-];
-
-function initApp() {
-  loadState();
-  applyThemeAndDock();
-  if (!state.onboardingDone) {
-    document.getElementById("welcomeScreen").classList.add("open");
-  } else {
-    showWelcomeBackMessage();
-  }
-}
-
-function goToNameScreen() {
-  document.getElementById("welcomeScreen").classList.remove("open");
-  document.getElementById("nameScreen").classList.add("open");
-}
-
-function saveNameAndStartTour() {
-  const val = document.getElementById("userNameInput").value.trim();
-  state.userName = val || "Илья";
-  document.getElementById("nameScreen").classList.remove("open");
-  saveState();
-  applyThemeAndDock();
-  startInteractiveTour(false);
-}
-
-function confirmSkipOnboarding() {
-  openModal("Вы уверены?",
-    "<div class='modal-desc'>Вы всегда сможете вернуться к обучению позже по кнопке в чате.<br><br>Все бесплатные попытки (<b>1 базовый разбор 7/20</b> и <b>2 подбора по критериям</b>) сохраняются за вами!</div>" +
-    "<button class='btn-primary' onclick='finishSkipYes()'>Да, пропустить</button>" +
-    "<button class='btn-ghost' onclick='closeModal()'>Нет, пройти за 15 сек</button>"
-  );
-}
-
-function finishSkipYes() {
-  closeModal();
-  document.getElementById("welcomeScreen").classList.remove("open");
-  document.getElementById("nameScreen").classList.remove("open");
-  if (!state.userName) state.userName = "Илья";
-  state.onboardingDone = true;
-  saveState();
-  applyThemeAndDock();
-  addBotMsg("👋 Привет, <b>" + state.userName + "</b>! Обучение пропущено. Вернуться к нему можно в любой момент по кнопке ниже — все бесплатные попытки (1 разбор 7/20 и 2 подбора) сохранены.<br><br><button class='detail-toggle' onclick='restartTourLater()'>🎓 Пройти обучение позже (без доп. бонуса)</button>");
-}
-function restartTourLater() {
-  startInteractiveTour(true);
-}
-
-function startInteractiveTour(isRepeat) {
-  state.tourStep = 1;
-  const banner = document.getElementById("tourBanner");
-  const arrow = document.getElementById("tourArrow");
-  const text = document.getElementById("tourText");
-  const nextBtn = document.getElementById("tourNextBtn");
-  const skipBtn = document.getElementById("tourSkipBtn");
-  banner.classList.add("open");
-
-  arrow.innerText = "⬇ Шаг 1 из 3: Подбор по критериям";
-  text.innerHTML = isRepeat
-    ? "Показываем, как работает подбор моделей под бюджет РФ/ЦФО и честный стоп-лист «Не искать в эти деньги»."
-    : "Пробуем бесплатный <b>Подбор по критериям</b> (1-й из 2 бесплатных): покажем 3 реальные модели и стоп-лист.";
-  nextBtn.innerText = "Запустить подбор";
-  skipBtn.onclick = function () { banner.classList.remove("open"); confirmSkipOnboarding(); };
-
-  nextBtn.onclick = function () {
-    if (!isRepeat && state.freeCriteriaLeft > 1) state.freeCriteriaLeft = 1;
-    addUserMsg("Седан с АКПП до 950 000 ₽ для города (Владимир / ЦФО)");
-    renderCriteriaResult("Седан с АКПП до 950 000 ₽", true);
-    runTourStep2(isRepeat);
-  };
-}
-
-function runTourStep2(isRepeat) {
-  const arrow = document.getElementById("tourArrow");
-  const text = document.getElementById("tourText");
-  const nextBtn = document.getElementById("tourNextBtn");
-  arrow.innerText = "⬇ Шаг 2 из 3: Бесплатный разбор объявления (7/20)";
-  text.innerHTML = isRepeat
-    ? "Теперь разберём ваше текущее или тестовое объявление по 7 ключевым параметрам."
-    : "Теперь запускаем ваш <b>бесплатный базовый разбор (7/20)</b> на реальном примере с Авито за 10 секунд.";
-  nextBtn.innerText = "Разобрать объявление";
-
-  nextBtn.onclick = function () {
-    if (!isRepeat && state.freeCheckLeft > 0) state.freeCheckLeft = 0;
-    const sampleUrl = "https://avito.ru";
-    if (!state.currentCar) createDemoCar(sampleUrl, 75, "Бесплатный стартовый разбор (7/20)");
-    addUserMsg(sampleUrl);
-    renderCarReport(state.currentCar, true);
-    runTourStep3();
-  };
-}
-
-function runTourStep3() {
-  const banner = document.getElementById("tourBanner");
-  const arrow = document.getElementById("tourArrow");
-  const text = document.getElementById("tourText");
-  const nextBtn = document.getElementById("tourNextBtn");
-  arrow.innerText = "⬆ Шаг 3 из 3: Шкалы и углубление разбора";
-  text.innerHTML = "Обратите внимание на 2 шкалы: <b>«Модель»</b> (надёжность с завода) и <b>«Экземпляр»</b> (состояние этого авто), а также на подсвеченную кнопку <b>«🔍 Углубить разбор»</b> с 100% зачётом суммы.";
-  nextBtn.innerText = "Завершить обучение";
-  nextBtn.onclick = function () {
-    banner.classList.remove("open");
-    state.onboardingDone = true;
-    state.tourBonusUsed = true;
-    saveState();
-    addBotMsg("✅ Обучение завершено! У вас остался <b>ещё 1 бесплатный подбор по критериям</b>. Присылайте ссылку с Авито, Авто.ру или Дрома!");
-  };
-}
-
-function showWelcomeBackMessage() {
-  addBotMsg("👋 С возвращением, <b>" + (state.userName || "Илья") + "</b>! Пришлите ссылку с Авито, Авто.ру или Дрома либо переключитесь на «🎯 Подобрать по критериям».<br><br><button class='detail-toggle' onclick='restartTourLater()'>🎓 Пройти обучение повторно (без доп. бонуса)</button>");
-}
-
-function applyThemeAndDock() {
-  const isRes = state.role === "reseller";
-  document.body.classList.toggle("role-reseller", isRes);
-  document.getElementById("headerBadge").innerText = (state.userName || "Илья") + " · РФ/ЦФО";
-  document.getElementById("roleLabel").innerText = isRes ? "💼 Перекуп" : "👤 Для себя";
-  document.getElementById("favLabel").innerText = "⭐ Избранное (" + state.favorites.length + ")";
-  document.getElementById("balLabel").innerText = "💳 Баланс: " + state.balance + " ₽";
-  const curTariff = isRes ? state.tariffReseller : state.tariffSelf;
-  document.getElementById("tariffBtn").innerText = "📋 Тариф: " + curTariff + " ₽";
-}
-
-function setInputMode(mode) {
-  state.inputMode = mode;
-  document.getElementById("tabLink").classList.toggle("active", mode === "link");
-  document.getElementById("tabCriteria").classList.toggle("active", mode === "criteria");
-  const inp = document.getElementById("mainInput");
-  inp.placeholder = mode === "link"
-    ? "Вставьте ссылку с Авито, Авто.ру или Дрома"
-    : "Например: кроссовер АКПП до 1.3 млн, без вариатора";
-}
-function handleSend() {
-  const inp = document.getElementById("mainInput");
-  const raw = inp.value.trim();
-  if (!raw) return;
-  inp.value = "";
-  addUserMsg(raw);
-
-  if (state.inputMode === "link") {
-    const isAdLink = /avito\.ru|auto\.ru|drom\.ru/i.test(raw);
-    if (!isAdLink) {
-      addBotMsg("🔗 Я жду прямую ссылку на объявление с <b>Авито, Авто.ру или Дрома</b>. С вашего баланса ничего не списано (<b>0 ₽</b>). Если хотите подобрать модель по параметрам — переключите вкладку на «🎯 Подобрать по критериям».");
-      return;
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
     }
-    processAdLink(raw);
-  } else {
-    processCriteriaQuery(raw);
-  }
-}
 
-function processCriteriaQuery(queryText) {
-  if (state.freeCriteriaLeft > 0) {
-    state.freeCriteriaLeft -= 1;
-    saveState();
-    renderCriteriaResult(queryText, false);
-    addBotMsg("🎁 Использован бесплатный подбор по критериям. Осталось бесплатных подборов: <b>" + state.freeCriteriaLeft + "</b> (начиная с 3-го — 50 ₽).");
-    return;
-  }
-  if (state.balance < 50) {
-    addBotMsg("⚠️ Бесплатные попытки подбора по критериям закончились. Стоимость подбора — <b>50 ₽</b> (на балансе " + state.balance + " ₽).<br><br><button class='detail-toggle' onclick='openWalletModal()'>💳 Пополнить кошелёк</button>");
-    return;
-  }
-  state.balance -= 50;
-  saveState();
-  applyThemeAndDock();
-  renderCriteriaResult(queryText, false);
-}
+    const state = {
+      userName: "",
+      onboarded: false,
+      tourStep: 0,
+      tourBonusClaimed: false,
+      freeCriteriaLeft: 2,
+      freeReportLeft: 1,
+      freeAutotekaUsed: false,
+      role: "buyer",
+      inputMode: "link",
+      balance: 0,
+      selectedTariff: 75,
+      paidForCurrentCar: 0,
+      currentCar: null,
+      activeItemIdx: null,
+      saleRegion: "Владимир и ЦФО",
+      favorites: []
+    };
 
-function switchToAdLinkFromCriteria() {
-  setInputMode("link");
-  addBotMsg("🔗 Режим переключён на <b>Прислать объявление</b>. Вставьте ссылку с Авито, Авто.ру или Дрома для быстрой проверки за 10–15 секунд.");
-}
-function renderCriteriaResult(queryText, isDemo) {
-  const html =
-    "<div class='quote-box'><div class='quote-author'>🎯 Запрос на подбор (РФ / ЦФО)</div>" + escapeHtml(queryText) + "</div>" +
-    "<b>Рекомендуемые модели под ваш бюджет:</b>" +
-    "<div class='criteria-card'><b>1. Kia Rio III Рестайлинг / Hyundai Solaris I (2015–2017)</b><br><span class='car-sub'>1.6 АКПП (6 ст.) · Надёжный атмосферник, дешёвые запчасти, высокая ликвидность в ЦФО.</span></div>" +
-    "<div class='criteria-card'><b>2. Volkswagen Polo V Рестайлинг (2016–2018)</b><br><span class='car-sub'>1.6 MPI (110 л.с.) + 6-АКПП Aisin · Крепкий оцинкованный кузов, важно смотреть поршневую и рейку.</span></div>" +
-    "<div class='criteria-card'><b>3. Renault Logan II / Sandero Stepway (2017–2019)</b><br><span class='car-sub'>1.6 (113 л.с.) + МКПП или 4-АКПП · Неубиваемая подвеска для дорог области.</span></div>" +
-    "<div class='stoplist-box'><b>🚫 Честный стоп-лист «Не искать в эти деньги»:</b><br>• Премиум старше 12 лет (BMW 3 E90, Audi A4 B8, Mercedes C W204) — высокий риск вложений 150–250 тыс. ₽ сразу после покупки.<br>• Авто на роботе PowerShift / раннем DSG7 без свежего ремонта мехатроника и сцепления.</div>" +
-    "<button class='upgrade-cta' onclick='switchToAdLinkFromCriteria()'>🔗 Перейти к проверке объявлений по ссылке</button>";
-  addBotHtml(html);
-}
+    const TARIFFS = {
+      buyer: {
+        25: { name: "⚡ Быстрый отсев", count: 3, total: 20, desc: "3 главных стоп-фактора + шкала Модель/Экземпляр" },
+        75: { name: "📖 Вердикт по модели", count: 7, total: 20, desc: "Шкала по узлам + оценка с завода + цена РФ/ЦФО" },
+        125: { name: "💬 Сценарий звонка и торг", count: 15, total: 20, desc: "Риски пробега, смета, торг + PDF 0 ₽ + Автотека 100 ₽" },
+        200: { name: "🔍 Полный рентген + фото", count: 20, total: 20, desc: "Все 20 пунктов + ИИ-аудит фото + 1-я Автотека 0 ₽" }
+      },
+      reseller: {
+        35: { name: "⚡ Экспресс", count: 1, total: 17, desc: "Быстрый фильтр ликвидности и маржи за 10 сек" },
+        100: { name: "📊 Перекуп Базовый", count: 3, total: 17, desc: "Маржа + ликвидность + PDF-шпаргалка 0 ₽" },
+        350: { name: "🏆 Перекуп Профи", count: 17, total: 17, desc: "Все 17 строк + Регион сбыта + 1-я Автотека 0 ₽" }
+      }
+    };
+    const BONUS_TIERS = [
+      { pay: 500, bonus: 0, total: 500, label: "500 ₽ → на счёт 500 ₽" },
+      { pay: 800, bonus: 200, total: 1000, label: "800 ₽ → +200 ₽ (итого 1 000 ₽)" },
+      { pay: 1100, bonus: 300, total: 1400, label: "1 100 ₽ → +300 ₽ (итого 1 400 ₽)" },
+      { pay: 1400, bonus: 350, total: 1750, label: "1 400 ₽ → +350 ₽ (итого 1 750 ₽)" },
+      { pay: 2100, bonus: 700, total: 2800, label: "2 100 ₽ → +700 ₽ ХИТ (итого 2 800 ₽)" }
+    ];
 
-function processAdLink(url) {
-  const isRes = state.role === "reseller";
-  const price = isRes ? state.tariffReseller : state.tariffSelf;
-
-  if (!isRes && state.freeCheckLeft > 0) {
-    state.freeCheckLeft = 0;
-    createDemoCar(url, 75, "🎁 Бесплатный стартовый разбор (7/20)");
-    saveState();
-    renderCarReport(state.currentCar, false);
-    return;
-  }
-
-  if (state.balance < price) {
-    addBotMsg("⚠️ Недостаточно средств для тарифа <b>" + price + " ₽</b> (на балансе <b>" + state.balance + " ₽</b>).<br><br><button class='detail-toggle' onclick='openWalletModal()'>💳 Пополнить кошелёк с бонусом ЮKassa</button>");
-    return;
-  }
-
-  state.balance -= price;
-  createDemoCar(url, price, "✅ Оплачено: " + price + " ₽");
-  saveState();
-  applyThemeAndDock();
-  renderCarReport(state.currentCar, false);
-}
-function createDemoCar(url, paidPrice, badgeLabel) {
-  state.currentCar = {
-    id: "car_" + Date.now(),
-    url: url,
-    title: "Kia Rio III Рестайлинг, 2016 · 1.6 AT",
-    sub: "Пробег 115 000 км · 950 000 ₽ · Владимир (Авито)",
-    modelScore: 8.9,
-    itemScore: 6.4,
-    paidSelf: state.role === "self" ? paidPrice : 0,
-    paidReseller: state.role === "reseller" ? paidPrice : 0,
-    badge: badgeLabel
-  };
-}
-
-function renderCarReport(car, pulseUpgrade) {
-  const isRes = state.role === "reseller";
-  const paid = isRes ? car.paidReseller : car.paidSelf;
-  const isFav = state.favorites.some(function (f) { return f.id === car.id; });
-  let count = 3;
-  let tariffLabel = "⚡ Быстрый отсев (3/20)";
-
-  if (!isRes) {
-    if (paid >= 200) { count = 20; tariffLabel = "🔍 Полный рентген + фото (20/20)"; }
-    else if (paid >= 125) { count = 15; tariffLabel = "💬 Сценарий звонка и торг (15/20)"; }
-    else if (paid >= 75) { count = 7; tariffLabel = "📖 Вердикт по модели и рынку (7/20)"; }
-  } else {
-    if (paid >= 350) { count = 17; tariffLabel = "🏆 Перекуп Профи (17/17)"; }
-    else if (paid >= 100) { count = 3; tariffLabel = "📊 Перекуп Базовый (3/17)"; }
-    else { count = 1; tariffLabel = "⚡ Экспресс (1/17)"; }
-  }
-
-  let html = "<div class='report-card'>";
-  html += "<div class='report-meta'><div>";
-  html += "<div class='report-badge'>" + car.badge + " · " + tariffLabel + "</div>";
-  html += "<div class='car-title'>" + car.title + "</div>";
-  html += "<div class='car-sub'>" + car.sub + "</div></div>";
-  html += "<button class='fav-btn " + (isFav ? "active" : "") + "' onclick='toggleFavorite()'>" + (isFav ? "★ В избранном" : "☆ В избранное") + "</button></div>";
-
-  html += "<div class='scales-grid'>";
-  html += "<div class='scale-box'><div class='scale-top'><span>Модель (с завода)</span><span class='scale-score'>" + car.modelScore + "/10</span></div><div class='scale-bar'><div class='scale-fill fill-green' style='width:" + (car.modelScore * 10) + "%'></div></div></div>";
-  html += "<div class='scale-box'><div class='scale-top'><span>Экземпляр (состояние)</span><span class='scale-score'>" + car.itemScore + "/10</span></div><div class='scale-bar'><div class='scale-fill fill-yellow' style='width:" + (car.itemScore * 10) + "%'></div></div></div>";
-  html += "</div>";
-  const list = isRes ? RESELLER_POINTS.slice(0, count) : ALL_SELF_POINTS.slice(0, count);
-  let lastGroup = "";
-  list.forEach(function (pt, idx) {
-    const grp = isRes ? pt.zone : pt.sec;
-    if (grp !== lastGroup) {
-      html += "<div class='sec-header'>" + grp + "</div>";
-      lastGroup = grp;
+    function buildSampleCar(url) {
+      return {
+        id: "rio-2016",
+        title: "Kia Rio III Рестайлинг, 2016 · 1.6 AT",
+        meta: "Пробег 115 000 км · 950 000 ₽ · Владимир (Авито)",
+        url: url || "https://avito.ru",
+        modelScore: 9,
+        instanceScore: 6,
+        scoreDetails: "Модель 9/10: ресурсный цепной мотор G4FC и классический 6-ступенчатый автомат A6GF1. Экземпляр 6/10: износ руля и кресла указывает на реальный пробег 175–190 тыс. км, есть вторичный окрас переднего крыла и расчёт по бамперу.",
+        buyerItems: [
+          { sec: "1. Обзор и вердикт", title: "Об авто", imp: "Базово", facts: [["Поколение и кузов", "III (FL), седан 4 дв."], ["Двигатель и КПП", "1.6 бензин (123 л.с.), 6-АКПП"], ["Продавец и город", "Частное лицо · Владимир"], ["Заявленный пробег", "115 000 км"]], plain: "Надёжный городской седан с простым мотором и классическим автоматом. Отличный вариант для себя, если подтвердится состояние кузова и реальный пробег.", deep: "Модель с завода рассчитана на 250+ тыс. км без капремонта при замене масла раз в 7–8 тыс. км. Главный риск этого экземпляра — расхождение косвенных признаков износа салона с цифрой на одометре." },
+          { sec: "1. Обзор и вердикт", title: "Главный вердикт Эксперта", imp: "Критично", facts: [["Рекомендация", "Смотреть после торга"], ["Целевой торг", "от 35 000 ₽"], ["Риск скрутки", "Высокий (+60 тыс. км)"], ["Срочные вложения", "~28 000 ₽"]], plain: "Смотреть вживую стоит только после подтверждения торга от 35 000 ₽ по телефону. Без скидки цена завышена для такого пробега.", deep: "С учётом реального пробега около 180 тыс. км потребуется ревизия катализатора и замена масла в АКПП, что нужно заложить в торг." },
+          { sec: "1. Обзор и вердикт", title: "Стоп-факторы объявления", imp: "Критично", facts: [["Стоп-фактор №1", "Износ кресла и руля"], ["Стоп-фактор №2", "Расчёт по бамперу/фаре"], ["Владельцев по ПТС", "3 записи"], ["Юр. чистота", "Залогов не найдено"]], plain: "Боковина водительского кресла и обод руля стёрты сильнее, чем бывает на 115 тыс. км. Также виден зазор по переднему бамперу.", deep: "На Kia Rio III руль начинает блестеть после 120 тыс. км, а заломы на боковине сиденья появляются ближе к 170–185 тыс. км." }
+        ]
+      };
     }
-    html += "<div class='point-item'><div class='point-title'>" + pt.dot + " " + pt.title + "</div><div class='point-text'>" + pt.text + "</div>";
-    if (!isRes && paid >= 200 && pt.detail) {
-      const dId = "det_" + car.id + "_" + idx;
-      html += "<button class='detail-toggle' onclick=\"toggleDetail('" + dId + "')\">Детально ▾</button>";
-      html += "<div class='detail-body' id='" + dId + "'>" + pt.detail + "</div>";
+
+    function getFullBuyerItems(car) {
+      const extra = [
+        { sec: "1. Обзор и вердикт", title: "Кому подойдёт авто", imp: "Базово", facts: [["Сценарий", "Город и трасса ЦФО"], ["Расход топлива", "7.8 л / 100 км"], ["Налог в год", "3 075 ₽ (Владимир)"], ["Ликвидность", "Высокая (12–18 дней)"]], plain: "Идеален как неприхотливый авто на каждый день с дешёвыми запчастями.", deep: "Высокая ликвидность на вторичном рынке ЦФО позволяет легко продать машину через 2–3 года." },
+        { sec: "2. Цена и расходы", title: "Рыночная цена РФ и ЦФО", imp: "Важно", facts: [["Цена в объявлении", "950 000 ₽"], ["Медиана ЦФО", "910 000 ₽"], ["Справедливая цена", "890 000 – 915 000 ₽"], ["Переплата", "+35 000 ₽"]], plain: "Цена немного выше средней по Владимиру и соседним областям из-за красивой цифры пробега.", deep: "Аналогичные экземпляры 2016 года с честным пробегом 170+ тыс. км продаются за 880–910 тыс. ₽." },
+        { sec: "2. Цена и расходы", title: "Смета вложений после покупки", imp: "Важно", facts: [["ТО (масла, фильтры)", "12 000 ₽"], ["Частичная замена АКПП", "9 500 ₽"], ["Диагностика ходовой", "6 500 ₽"], ["Итого запас", "28 000 ₽"]], plain: "Сразу после покупки заложите около 28 000 ₽ на базовое обслуживание.", deep: "Обязательно проверьте состояние керамики катализатора эндоскопом при покупке." },
+        { sec: "2. Цена и расходы", title: "Страховка и содержание", imp: "Базово", facts: [["ОСАГО (среднее)", "6 400 ₽ / год"], ["Транспортный налог", "3 075 ₽ / год"], ["Комплект резины R15", "22 000 ₽"], ["Стоимость 1 км", "~8.2 ₽"]], plain: "Один из самых бюджетных в содержании седанов С-класса в России.", deep: "Неоригинальные расходники хорошего качества всегда в наличии в любом магазине." }
+      ];
+      const names = [
+        ["3. Техника и узлы", "Двигатель G4FC 1.6"], ["3. Техника и узлы", "Коробка передач 6-АКПП"], ["3. Техника и узлы", "Кузов и коррозия"],
+        ["3. Техника и узлы", "Подвеска и рулевое"], ["3. Техника и узлы", "Электрика и салон"], ["3. Техника и узлы", "Сверка пробега по узлам"],
+        ["4. Осмотр и сделка", "Чек-лист осмотра у капота"], ["4. Осмотр и сделка", "Вопросы продавцу по телефону"], ["4. Осмотр и сделка", "Аргументы для торга"],
+        ["4. Осмотр и сделка", "Проверка документов и VIN"], ["4. Осмотр и сделка", "ИИ-аудит фото: зазоры"], ["4. Осмотр и сделка", "ИИ-аудит фото: перекрасы"],
+        ["4. Осмотр и сделка", "Итоговый план сделки"]
+      ];
+      const rest = names.map((n, i) => ({
+        sec: n[0], title: n[1], imp: i >= 10 ? "Профи" : "Важно",
+        facts: [["Статус узла", "Требует проверки у капота"], ["Влияние на торг", "до 15 000 ₽"], ["Норма для 2016 г.", "Соответствует"], ["Приоритет", "Высокий"]],
+        plain: "Узел типовой для Rio III: проверьте по чек-листу перед передачей задатка.",
+        deep: "Детальный разбор параметров узла с учётом возраста автомобиля и условий эксплуатации в ЦФО."
+      }));
+      return [...car.buyerItems, ...extra, ...rest];
     }
-    html += "</div>";
-  });
 
-  html += "<div class='card-actions'>";
-  if (!isRes && paid >= 125) {
-    const autoPrice = state.firstAutotekaFree ? "0 ₽ (1-я бесплатно)" : (paid >= 200 ? "75 ₽" : "100 ₽");
-    const vidPrice = paid >= 200 ? "150 ₽" : "200 ₽";
-    html += "<button class='card-action-btn' onclick='openPdfCheatSheet()'>📑 PDF-шпаргалка (0 ₽)</button>";
-    html += "<button class='card-action-btn' onclick='openAutotekaModal()'>📄 Автотека · " + autoPrice + "</button>";
-    html += "<button class='card-action-btn full' onclick='openVideo360Modal()'>🎥 Обзор 360° (видео продавца) · " + vidPrice + "</button>";
-  }
-  if (isRes && paid >= 100) {
-    html += "<button class='card-action-btn' onclick='openPdfCheatSheet()'>📑 PDF-шпаргалка (0 ₽)</button>";
-  }
-  if (isRes && paid >= 350) {
-    const autoResPrice = state.firstAutotekaFree ? "0 ₽ (1-я)" : "75 ₽";
-    html += "<button class='card-action-btn' onclick='openAutotekaModal()'>📄 Автотека · " + autoResPrice + "</button>";
-    html += "<button class='card-action-btn' onclick='openRegionModal()'>📍 Регион реализации</button>";
-    html += "<button class='card-action-btn' onclick='copyFullResellerReport()'>📋 Копировать всё</button>";
-  }
-  html += "</div>";
+    function getFullResellerItems(car) {
+      const isMsk = state.saleRegion === "Москва и МО";
+      const sellPrice = isMsk ? "1 015 000 ₽" : "975 000 ₽";
+      const days = isMsk ? "6–10 дней" : "12–16 дней";
+      const margin = isMsk ? "+75 000 ₽" : "+45 000 ₽";
+      const rows = [
+        ["[ДОМА]", "Экспресс-фильтр маржи и ликвидности", "Критично", [["Цена входа (цель)", "880 000 ₽"], ["Цена продажи (" + state.saleRegion + ")", sellPrice], ["Чистая маржа", margin], ["Срок сбыта", days]], "Брать в работу только при жёстком торге от 950 000 до 880 000 ₽. В плюсе выходим за 1–2 недели."],
+        ["[ДОМА]", "Ликвидность модели в регионе", "Важно", [["Спрос на Авито/Авто.ру", "Высокий (топ-5)"], ["Средний срок сбыта", days], ["Конкурентов в продаже", "14 авто в радиусе 100 км"], ["Сезонность", "Ровная круглый год"]], "Rio III 1.6 АКПП — один из самых быстрых в обороте лотов."],
+        ["[ДОМА]", "Калькулятор предпродажки и рисков", "Важно", [["Химчистка + полировка", "12 000 ₽"], ["Локальный окрас бампера", "14 000 ₽"], ["Мелочи по ходовой", "9 000 ₽"], ["Резерв на непредвиденное", "10 000 ₽"]], "Минимальный марафет без лишних вложений позволит продать по верху рынка."],
+        ["[ДОМА]", "Сценарий жёсткого торга по телефону", "Важно", [["Якорь торга", "Скрутка +60 тыс. км"], ["Стартовое предложение", "860 000 ₽"], ["Потолок выкупа", "885 000 ₽"], ["Аргумент", "Расчёт в базе + вложения"]], "Давим на несоответствие пробега и необходимость вложений в АКПП и кузов."],
+        ["[ДОМА]", "Сверка пробега по косвенным признакам", "Критично", [["Заявлено", "115 000 км"], ["Оценка ИИ по фото", "175–190 тыс. км"], ["Руль / педали / сиденье", "Износ выше нормы"], ["Влияние на сбыт", "Покупатель увидит в базе"]], "При продаже честно закладывайте реальное состояние в цену, чтобы не терять время на пустые показы."]
+      ];
+      const extraNames = [
+        ["[ДОМА]", "Анализ истории расчётов и ДТП"], ["[ДОМА]", "Юридический фильтр и ограничения"], ["[ДОМА]", "Стратегия позиционирования объявления"],
+        ["[В ПОЛЕ]", "Точки замера толщиномером"], ["[В ПОЛЕ]", "Экспресс-проверка ДВС и АКПП"], ["[В ПОЛЕ]", "Проверка силовых элементов и лонжеронов"],
+        ["[В ПОЛЕ]", "Диагностика электрики и подушек"], ["[В ПОЛЕ]", "Чек-лист закрытия сделки у капота"],
+        ["[ПРОДАЖА]", "Список работ по предпродажной подготовке"], ["[ПРОДАЖА]", "Продающий заголовок и текст объявления"], ["[ПРОДАЖА]", "Рекомендации по фотосессии авто"], ["[ПРОДАЖА]", "Тактика показа и удержания цены"]
+      ];
+      const rest = extraNames.map(r => ({
+        sec: r[0], title: r[1], imp: "Профи",
+        facts: [["Регион сбыта", state.saleRegion], ["Прогноз продажи", sellPrice], ["Чистая маржа", margin], ["Срок оборота", days]],
+        plain: "Готовый регламент действия для ускорения оборота капитала по лоту.",
+        deep: "Пошаговая инструкция для этапа " + r[0] + " с учётом специфики рынка " + state.saleRegion + "."
+      }));
+      return [
+        ...rows.map(r => ({ sec: r[0], title: r[1], imp: r[2], facts: r[3], plain: r[4], deep: "Детальный расчёт для перекупа по региону: " + state.saleRegion + "." })),
+        ...rest
+      ];
+    }
+    function buildMetersHtml(car, uid) {
+      const mColor = car.modelScore >= 7 ? "green" : (car.modelScore >= 5 ? "amber" : "red");
+      const iColor = car.instanceScore >= 7 ? "green" : (car.instanceScore >= 5 ? "amber" : "red");
+      const mDot = mColor === "green" ? "#34c759" : (mColor === "amber" ? "#ff9f0a" : "#ff453a");
+      const iDot = iColor === "green" ? "#34c759" : (iColor === "amber" ? "#ff9f0a" : "#ff453a");
+      const makeSegs = (score, cls) => {
+        let h = "";
+        for (let i = 1; i <= 10; i++) h += '<span class="seg ' + (i <= score ? cls : "") + '"></span>';
+        return h;
+      };
+      return `
+        <div class="meters-box">
+          <div class="meters-grid">
+            <div>
+              <div class="meter-label"><span class="meter-dot" style="background:${mDot}"></span>Модель: ${car.modelScore}/10</div>
+              <div class="seg-bar">${makeSegs(car.modelScore, mColor)}</div>
+            </div>
+            <div>
+              <div class="meter-label"><span class="meter-dot" style="background:${iDot}"></span>Экземпляр: ${car.instanceScore}/10</div>
+              <div class="seg-bar">${makeSegs(car.instanceScore, iColor)}</div>
+            </div>
+          </div>
+          <button class="meter-more-btn" onclick="toggleMeterMore('${uid}', this)">Подробнее ▾</button>
+          <div class="meter-more-body" id="more_${uid}">${car.scoreDetails}</div>
+        </div>
+      `;
+    }
 
-  const maxPrice = isRes ? 350 : 200;
-  if (paid < maxPrice) {
-    html += "<button class='upgrade-cta " + (pulseUpgrade ? "pulse" : "") + "' onclick='openUpgradeModal()'>🔍 Углубить разбор (с зачётом " + paid + " ₽)</button>";
-  }
-  html += "</div>";
-  addBotHtml(html);
-}
+    function toggleMeterMore(uid, btn) {
+      const box = document.getElementById("more_" + uid);
+      if (!box) return;
+      const open = box.classList.toggle("open");
+      btn.textContent = open ? "Свернуть ▴" : "Подробнее ▾";
+    }
+    function renderDashboard() {
+      const feed = document.getElementById("chatFeed");
+      const oldDash = document.getElementById("activeDashboard");
+      if (oldDash) oldDash.remove();
+      if (!state.currentCar) return;
 
-function toggleDetail(id) {
-  const el = document.getElementById(id);
-  if (el) el.classList.toggle("open");
-}
+      const car = state.currentCar;
+      const tInfo = TARIFFS[state.role][state.selectedTariff];
+      const allItems = state.role === "buyer" ? getFullBuyerItems(car) : getFullResellerItems(car);
+      const visibleItems = allItems.slice(0, tInfo.count);
+      const isFav = state.favorites.some(f => f.id === car.id);
 
-function openAboutTariffs() {
-  const isRes = state.role === "reseller";
-  const arr = isRes ? RESELLER_TARIFFS : SELF_TARIFFS;
-  let html = "<div class='modal-desc'>Выберите нужную глубину проверки. При любом углублении <b>100% оплаченной суммы засчитывается</b> в стоимость старшего тарифа.</div>";
-  arr.forEach(function (t) {
-    html += "<div class='option-card'><div class='option-head'><span>" + t.title + " (" + t.code + ")</span><span>" + t.price + " ₽</span></div><div class='option-sub'>" + t.desc + "</div></div>";
-  });
-  openModal(isRes ? "💼 Тарифы роли «Перекуп»" : "👤 Тарифы роли «Для себя»", html);
-}
+      const wrap = document.createElement("div");
+      wrap.className = "dash-card";
+      wrap.id = "activeDashboard";
 
-function openTariffModal() {
-  const isRes = state.role === "reseller";
-  const arr = isRes ? RESELLER_TARIFFS : SELF_TARIFFS;
-  const cur = isRes ? state.tariffReseller : state.tariffSelf;
-  let html = "<div class='modal-desc'>Тариф по умолчанию для новых объявлений (нажмите, чтобы переключить):</div>";
-  arr.forEach(function (t) {
-    const act = t.price === cur ? "active" : "";
-    html += "<div class='option-card " + act + "' onclick='selectDefaultTariff(" + t.price + ")'>";
-    html += "<div class='option-head'><span>" + t.title + " (" + t.code + ")</span><span>" + t.price + " ₽</span></div>";
-    html += "<div class='option-sub'>" + t.desc + "</div></div>";
-  });
-  openModal("📋 Выбрать тариф", html);
-}
+      if (state.activeItemIdx !== null && visibleItems[state.activeItemIdx]) {
+        const idx = state.activeItemIdx;
+        const item = visibleItems[idx];
+        const factsHtml = item.facts.map(f => `<div class="fact-row"><span class="fact-k">${f[0]}</span><span class="fact-v">${f[1]}</span></div>`).join("");
+        wrap.innerHTML = `
+          <div class="dash-head">
+            <div>
+              <div class="dash-kicker">${item.sec} · ${idx + 1}/${tInfo.total}</div>
+              <div class="dash-title">${item.title}</div>
+            </div>
+            <span class="dash-pill">Важность: ${item.imp}</span>
+          </div>
+          ${buildMetersHtml(car, "item_" + idx)}
+          <div class="facts-box">
+            <div class="facts-title">Факты и цифры</div>
+            ${factsHtml}
+          </div>
+          <div class="plain-box">
+            <div class="plain-title">Простыми словами</div>
+            <div class="plain-text">${item.plain}</div>
+          </div>
+          <button class="acc-btn" onclick="this.nextElementSibling.classList.toggle('open')">Полный разбор: Модель vs Экземпляр ▾</button>
+          <div class="meter-more-body">${item.deep}</div>
+          <button class="back-parent-btn" onclick="state.activeItemIdx=null;renderDashboard()">← Назад к сводке отчёта</button>
+        `;
+      } else {
+        const listHtml = visibleItems.map((it, i) => `
+          <button class="item-row-btn" onclick="state.activeItemIdx=${i};renderDashboard()">
+            <span><span class="item-row-num">${i + 1}.</span>${it.title}</span>
+            <span style="color:var(--text-muted)">›</span>
+          </button>
+        `).join("");
+        const maxTariff = state.role === "buyer" ? 200 : 350;
+        const upgBtn = state.selectedTariff < maxTariff
+          ? `<button class="upgrade-btn" onclick="openUpgradeModal()">🔍 Углубить разбор (${tInfo.count}/${tInfo.total} · зачёт ${state.paidForCurrentCar} ₽)</button>`
+          : "";
+        const regBtn = (state.role === "reseller" && state.selectedTariff === 350)
+          ? `<button class="acc-btn" onclick="toggleSaleRegion()">📍 Регион реализации: ${state.saleRegion} (сменить)</button>`
+          : "";
+        wrap.innerHTML = `
+          <div class="dash-head">
+            <div>
+              <div class="dash-kicker">${tInfo.name} (${tInfo.count}/${tInfo.total})</div>
+              <div class="dash-title">${car.title}</div>
+              <div class="dash-kicker" style="margin-top:4px">${car.meta}</div>
+            </div>
+            <button class="dash-pill" onclick="toggleFavorite()">${isFav ? "★ В избранном" : "☆ В избранное"}</button>
+          </div>
+          ${buildMetersHtml(car, "root")}
+          <div class="item-list">${listHtml}</div>
+          ${regBtn}
+          ${upgBtn}
+        `;
+      }
+      feed.appendChild(wrap);
+      feed.scrollTop = feed.scrollHeight;
+    }
+    function addMessage(text, isUser) {
+      const feed = document.getElementById("chatFeed");
+      const div = document.createElement("div");
+      div.className = isUser ? "msg-user" : "msg-bot";
+      div.innerHTML = text;
+      feed.appendChild(div);
+      feed.scrollTop = feed.scrollHeight;
+    }
 
-function selectDefaultTariff(price) {
-  if (state.role === "reseller") state.tariffReseller = price;
-  else state.tariffSelf = price;
-  saveState();
-  applyThemeAndDock();
-  closeModal();
-  addBotMsg("📋 Выбран тариф по умолчанию: <b>" + price + " ₽</b>.");
-}
-function openUpgradeModal() {
-  if (!state.currentCar) {
-    addBotMsg("🔍 Сначала пришлите ссылку на объявление, чтобы открыть по нему подробный разбор.");
-    return;
-  }
-  const isRes = state.role === "reseller";
-  const paid = isRes ? state.currentCar.paidReseller : state.currentCar.paidSelf;
-  const arr = isRes ? RESELLER_TARIFFS : SELF_TARIFFS;
-  const higher = arr.filter(function (t) { return t.price > paid; });
-  if (!higher.length) {
-    addBotMsg("✅ По этому автомобилю уже открыт максимальный тариф!");
-    return;
-  }
-  let html = "<div class='modal-desc'>Текущий уровень: <b>" + paid + " ₽</b> (засчитывается на 100%). Выберите старший тариф:</div>";
-  higher.forEach(function (t) {
-    const diff = t.price - paid;
-    html += "<div class='option-card' onclick='applyUpgrade(" + t.price + ", " + diff + ")'>";
-    html += "<div class='option-head'><span>" + t.title + " (" + t.code + ")</span><span>Доплата: " + diff + " ₽</span></div>";
-    html += "<div class='option-sub'>" + t.desc + "</div></div>";
-  });
-  openModal("🔍 Углубить разбор авто", html);
-}
+    function setInputMode(mode) {
+      state.inputMode = mode;
+      document.getElementById("modeLinkBtn").classList.toggle("active", mode === "link");
+      document.getElementById("modeCritBtn").classList.toggle("active", mode === "criteria");
+      const inp = document.getElementById("userInput");
+      inp.placeholder = mode === "link"
+        ? "Вставьте ссылку с Авито, Авто.ру или Дром"
+        : "Бюджет, кузов, КПП (например: до 1 млн, седан, АКПП)";
+    }
 
-function applyUpgrade(targetPrice, diff) {
-  closeModal();
-  if (state.balance < diff) {
-    addBotMsg("⚠️ Для доплаты <b>" + diff + " ₽</b> не хватает средств на балансе (<b>" + state.balance + " ₽</b>).<br><br><button class='detail-toggle' onclick='openWalletModal()'>💳 Пополнить кошелёк</button>");
-    return;
-  }
-  state.balance -= diff;
-  const isRes = state.role === "reseller";
-  if (isRes) {
-    state.currentCar.paidReseller = targetPrice;
-    state.tariffReseller = targetPrice;
-  } else {
-    state.currentCar.paidSelf = targetPrice;
-    state.tariffSelf = targetPrice;
-  }
-  state.currentCar.badge = "✅ Углублено с зачётом (итого " + targetPrice + " ₽)";
-  saveState();
-  applyThemeAndDock();
-  renderCarReport(state.currentCar, false);
-}
-function handleRoleSwitchClick() {
-  const nextRoleName = state.role === "self" ? "💼 Перекуп" : "👤 Для себя";
-  if (!state.currentCar) {
-    performRoleSwitch(false);
-    return;
-  }
-  openModal("🔄 Переход в роль «" + nextRoleName + "»",
-    "<div class='modal-desc'>В ленте уже открыт автомобиль <b>" + state.currentCar.title + "</b>. Как продолжить?</div>" +
-    "<button class='btn-primary' onclick='performRoleSwitch(true)'>🚗 Перенести текущее авто</button>" +
-    "<button class='btn-ghost' onclick='performRoleSwitch(false)'>✨ Начать с чистого листа</button>"
-  );
-}
+    function handleSend() {
+      const inp = document.getElementById("userInput");
+      const val = inp.value.trim();
+      if (!val) return;
+      inp.value = "";
+      addMessage(val.replace(/</g, "&lt;"), true);
 
-function performRoleSwitch(transferCar) {
-  closeModal();
-  state.role = state.role === "self" ? "reseller" : "self";
-  applyThemeAndDock();
-  if (!transferCar) {
-    state.currentCar = null;
-    saveState();
-    addBotMsg("🔄 Роль переключена на <b>" + (state.role === "reseller" ? "💼 Перекуп" : "👤 Для себя") + "</b>. Пришлите ссылку на объявление или перейдите в подбор по критериям.");
-    return;
-  }
-  const activeTariff = state.role === "reseller" ? state.tariffReseller : state.tariffSelf;
-  if (state.role === "reseller") {
-    state.currentCar.paidReseller = activeTariff;
-  } else {
-    state.currentCar.paidSelf = activeTariff;
-  }
-  state.currentCar.badge = "🔄 Перенос авто в роль «" + (state.role === "reseller" ? "Перекуп" : "Для себя") + "»";
-  saveState();
-  renderCarReport(state.currentCar, false);
-}
+      if (state.inputMode === "link") {
+        const isUrl = /(avito\.ru|auto\.ru|drom\.ru|http)/i.test(val);
+        if (!isUrl) {
+          addMessage("Пришлите, пожалуйста, прямую ссылку на объявление с <b>Авито</b>, <b>Авто.ру</b> или <b>Дрома</b>. За текстовые сообщения оплата не списывается (0 ₽).", false);
+          return;
+        }
+        runCarAnalysis(val);
+      } else {
+        runCriteriaSearch(val);
+      }
+    }
 
-function openRegionModal() {
-  let html = "<div class='modal-desc'>Текущий регион расчёта маржи и ликвидности: <b>" + state.region + "</b>. Выберите регион реализации:</div>";
-  REGIONS_LIST.forEach(function (reg) {
-    const act = reg === state.region ? "active" : "";
-    html += "<div class='option-card " + act + "' onclick=\"selectSaleRegion('" + reg + "')\"><div class='option-head'><span>📍 " + reg + "</span></div></div>";
-  });
-  openModal("📍 Регион реализации", html);
-}
-function selectSaleRegion(reg) {
-  state.region = reg;
-  saveState();
-  closeModal();
-  const isMsk = /Москва|Санкт/i.test(reg);
-  const priceRange = isMsk ? "1 010 000 – 1 035 000 ₽ (срок сбыта 5–8 дней)" : "975 000 – 995 000 ₽ (срок сбыта 9–14 дней)";
-  addBotMsg("📍 Регион реализации обновлён: <b>" + reg + "</b>.<br>Прогноз цены продажи после подготовки: <b>" + priceRange + "</b>.");
-}
+    function runCarAnalysis(url) {
+      let cost = state.selectedTariff;
+      if (state.role === "buyer" && state.selectedTariff === 75 && state.freeReportLeft > 0) {
+        state.freeReportLeft--;
+        cost = 0;
+        addMessage("🎁 Применил ваш бесплатный разбор тарифа «Вердикт по модели» (7/20).", false);
+      } else {
+        if (state.balance < cost) {
+          addMessage(`Недостаточно средств на балансе (${state.balance} ₽ из ${cost} ₽). Нажмите на <b>💳 Баланс</b> внизу, чтобы пополнить счёт с бонусом.`, false);
+          return;
+        }
+        state.balance -= cost;
+      }
+      state.paidForCurrentCar = cost === 0 ? 75 : cost;
+      state.currentCar = buildSampleCar(url);
+      state.activeItemIdx = null;
+      updateBottomBar();
+      renderDashboard();
+    }
 
-function copyFullResellerReport() {
-  if (!state.currentCar) return;
-  let txt = state.currentCar.title + " (" + state.currentCar.sub + ")\nРегион реализации: " + state.region + "\n\n";
-  RESELLER_POINTS.forEach(function (p) { txt += p.title + ": " + p.text + "\n"; });
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(txt).catch(function () {});
-  }
-  addBotMsg("📋 Весь отчёт «Перекуп Профи» (17/17) скопирован в буфер обмена — удобно вставить в заметки или отправить напарнику.");
-}
+    function runCriteriaSearch(query) {
+      if (state.freeCriteriaLeft > 0) {
+        state.freeCriteriaLeft--;
+        addMessage(`🎁 Бесплатный подбор по критериям (осталось бесплатных: ${state.freeCriteriaLeft}).`, false);
+      } else {
+        if (state.balance < 50) {
+          addMessage("Бесплатные попытки подбора закончились (2 из 2). Далее подбор стоит <b>50 ₽</b>. Пополните баланс внизу.", false);
+          return;
+        }
+        state.balance -= 50;
+      }
+      updateBottomBar();
+      addMessage(`
+        <b>🎯 Подбор под рынок РФ и ЦФО (${query}):</b><br><br>
+        ✅ <b>1. Kia Rio III / Hyundai Solaris (2015–2017, 1.6 АКПП)</b> — от 900 000 ₽. Надёжный цепной мотор, дешёвое обслуживание.<br>
+        ✅ <b>2. Volkswagen Polo V рестайлинг (2016–2018, 1.6 АКПП)</b> — от 950 000 ₽. Крепкий кузов и классический 6-ступенчатый автомат.<br>
+        ✅ <b>3. Renault Logan II / Sandero Stepway (2017–2019, 1.6 МКПП/АКПП)</b> — от 850 000 ₽. Неубиваемая подвеска для дорог ЦФО.<br><br>
+        ⛔ <b>Честный стоп-лист «Не искать в эти деньги»:</b><br>
+        • Премиум старше 12 лет (BMW 3/5, Audi A4/A6) — риск вложений 200+ тыс. ₽ сразу.<br>
+        • Вариаторы Nissan / Mitsubishi с пробегом 160+ тыс. км без истории ремонта.<br><br>
+        <button class="upgrade-btn" onclick="setInputMode('link')">🔗 Перейти к проверке объявлений</button>
+      `, false);
+    }
 
-function openPdfCheatSheet() {
-  openModal("📑 PDF-шпаргалка у капота (0 ₽)",
-    "<div class='modal-desc'>Персональный чек-лист осмотра именно этого авто подготовлен:<br>• Точки замера толщиномером (левое крыло, капот, стойка)<br>• Проверка подлинности ПТС и VIN на стойке<br>• Контроль эндоскопии катализатора и зазоров передка</div>" +
-    "<button class='btn-primary' onclick=\"closeModal();addBotMsg('📑 PDF-шпаргалка сформирована и отправлена в чат Telegram.')\">Скачать / Отправить в чат</button>"
-  );
-}
+    function handleRoleSwapClick() {
+      const targetRole = state.role === "buyer" ? "reseller" : "buyer";
+      const targetName = targetRole === "buyer" ? "👤 Для себя" : "💼 Перекуп";
+      if (state.currentCar) {
+        openModal(`
+          <div class="modal-title">🔄 Смена роли на «${targetName}»</div>
+          <div class="modal-sub">У вас уже открыт разбор по <b>${state.currentCar.title}</b>. Как продолжить?</div>
+          <button class="upgrade-btn" onclick="applyRoleSwap('${targetRole}', true)">🚗 Перенести текущее авто</button>
+          <button class="acc-btn" onclick="applyRoleSwap('${targetRole}', false)">✨ Начать с чистого листа</button>
+          <button class="acc-btn" onclick="closeModal()">Отмена</button>
+        `);
+      } else {
+        applyRoleSwap(targetRole, false);
+      }
+    }
 
-function openAutotekaModal() {
-  const isMax = state.role === "reseller" ? (state.currentCar && state.currentCar.paidReseller >= 350) : (state.currentCar && state.currentCar.paidSelf >= 200);
-  const cost = state.firstAutotekaFree ? 0 : (isMax ? 75 : 100);
-  openModal("📄 Проверка отчёта Автотеки",
-    "<div class='modal-desc'>Прикрепите PDF-файл Автотеки от продавца — ИИ сверит ДТП, скрутку пробега, залоги и расчёты со стоимостью ремонта.<br><br>Стоимость для вашего тарифа: <b>" + (cost === 0 ? "0 ₽ (первая Автотека бесплатно на аккаунт!)" : cost + " ₽") + "</b></div>" +
-    "<button class='btn-primary' onclick='runAutotekaCheck(" + cost + ")'>📎 Выбрать PDF Автотеки (Демо)</button>"
-  );
-}
+    function applyRoleSwap(newRole, keepCar) {
+      closeModal();
+      state.role = newRole;
+      state.selectedTariff = newRole === "buyer" ? 75 : 100;
+      state.activeItemIdx = null;
+      document.body.classList.toggle("role-reseller", newRole === "reseller");
+      if (!keepCar) {
+        state.currentCar = null;
+        state.paidForCurrentCar = 0;
+        const oldDash = document.getElementById("activeDashboard");
+        if (oldDash) oldDash.remove();
+        addMessage(`Режим переключён на <b>${newRole === "buyer" ? "👤 Для себя" : "💼 Перекуп"}</b>. Пришлите ссылку на объявление или задайте критерии подбора.`, false);
+      } else {
+        renderDashboard();
+      }
+      updateBottomBar();
+    }
 
-function runAutotekaCheck(cost) {
-  closeModal();
-  if (cost > 0 && state.balance < cost) {
-    addBotMsg("⚠️ Недостаточно средств для проверки Автотеки (нужно <b>" + cost + " ₽</b>).");
-    return;
-  }
-  if (cost === 0) state.firstAutotekaFree = false;
-  else state.balance -= cost;
-  saveState();
-  applyThemeAndDock();
-  addBotMsg("📄 <b>Сверка Автотеки завершена:</b><br>• Запретов, залогов и работы в такси не найдено.<br>• Подтверждён 1 расчёт по переднему бамперу и фаре на 48 000 ₽ в 2021 г.<br>• Фиксация пробега на техосмотре: 162 000 км в 2025 г. (скрутка ~65 тыс. км подтверждена).");
-}
+    function toggleSaleRegion() {
+      state.saleRegion = state.saleRegion === "Владимир и ЦФО" ? "Москва и МО" : "Владимир и ЦФО";
+      renderDashboard();
+    }
 
-function openVideo360Modal() {
-  const is200 = state.currentCar && state.currentCar.paidSelf >= 200;
-  const price = is200 ? 150 : 200;
-  const reqTpl = "Здравствуйте! Я из другого города, рассматриваю ваш автомобиль к покупке. Можете, пожалуйста, снять короткое видео на 40–60 секунд: обойти машину по кругу, показать подкапотное пространство на заведённом двигателе, пороги и водительское кресло? Буду очень благодарен!";
-  openModal("🎥 Обзор 360° (видео от продавца)",
-    "<div class='modal-desc'><b>Шаг 1. Попросите продавца снять видео (готовый шаблон):</b><div class='quote-box' style='margin-top:6px;'>" + reqTpl + "</div>" +
-    "<button class='detail-toggle' onclick=\"copyTextSilent('" + reqTpl + "')\">📋 Скопировать текст продавцу</button><br><br>" +
-    "<b>Шаг 2. Загрузите видео (смартфон сам вырежет до 18 кадров + 30 сек звука):</b><br>• Двухступенчатая проверка брака <b>до оплаты</b> (0 ₽ списания при темноте, ветре, тряске или подмене авто).<br>• Разбор по 4 зонам + <b>1 бесплатная досылка ракурса в течение 24 часов</b>.<br>• Стоимость: <b>" + price + " ₽</b>.</div>" +
-    "<button class='btn-primary' onclick='runVideo360Check(" + price + ", false)'>🎬 Загрузить качественное видео (" + price + " ₽)</button>" +
-    "<button class='btn-ghost' onclick='runVideo360Check(" + price + ", true)'>⚠️ Тест брака видео (темно/ветер · 0 ₽)</button>"
-  );
-}
+    function toggleFavorite() {
+      if (!state.currentCar) return;
+      const idx = state.favorites.findIndex(f => f.id === state.currentCar.id);
+      if (idx >= 0) state.favorites.splice(idx, 1);
+      else state.favorites.push(state.currentCar);
+      updateBottomBar();
+      renderDashboard();
+    }
+    function openTariffPicker() {
+      const list = TARIFFS[state.role];
+      const btns = Object.keys(list).map(price => {
+        const p = Number(price);
+        const t = list[p];
+        const activeMark = state.selectedTariff === p ? "✅ " : "";
+        return `
+          <button class="acc-btn" style="text-align:left" onclick="selectTariff(${p})">
+            <b>${activeMark}${t.name} · ${p} ₽</b> (${t.count}/${t.total})<br>
+            <span style="font-size:12px;color:var(--text-muted);font-weight:400">${t.desc}</span>
+          </button>
+        `;
+      }).join("");
+      openModal(`
+        <div class="modal-title">📋 Выбрать тариф (${state.role === "buyer" ? "Для себя" : "Перекуп"})</div>
+        <div class="modal-sub">Смена тарифа в одно нажатие. При углублении уже открытого авто оплаченная сумма засчитывается на 100%.</div>
+        ${btns}
+        <button class="acc-btn" onclick="closeModal()">Закрыть</button>
+      `);
+    }
 
-function runVideo360Check(price, isDefect) {
-  closeModal();
-  if (isDefect) {
-    const fixMsg = "Спасибо за видео! Но на записи темно и слышен ветер — не видно работу двигателя и кузов. Переснимите, пожалуйста, днём на улице без музыки.";
-    addBotMsg("🛡️ <b>Двухступенчатая проверка брака до оплаты:</b> видео не прошло контроль качества (низкая освещённость и шум ветра). <b>Списано 0 ₽.</b><br><br>Готовый ответ продавцу:<div class='quote-box' style='margin-top:6px;'>" + fixMsg + "</div>");
-    return;
-  }
-  if (state.balance < price) {
-    addBotMsg("⚠️ Недостаточно средств на балансе для «Обзора 360°» (нужно <b>" + price + " ₽</b>).");
-    return;
-  }
-  state.balance -= price;
-  saveState();
-  applyThemeAndDock();
-  addBotMsg("🎥 <b>Обзор 360° готов (4 зоны):</b><br>1. <b>Кузов и зазоры:</b> подтверждён лёгкий разнотон переднего бампера, пороги и арки без рыжиков.<br>2. <b>Салон:</b> залом боковины кресла и руль подтверждают пробег ~180 тыс. км.<br>3. <b>Звук мотора (30 сек):</b> ровная работа на холостых без стука гидрокомпенсаторов.<br>4. <b>Подкапотное:</b> следы откручивания левого крыла, стаканы в заводском герметике.<br><br>🎁 У вас есть <b>24 часа на 1 бесплатную досылку</b> дополнительного ракурса!");
-}
+    function selectTariff(price) {
+      state.selectedTariff = price;
+      updateBottomBar();
+      closeModal();
+      if (state.currentCar) renderDashboard();
+    }
 
-function openWalletModal() {
-  let html = "<div class='modal-desc'>Текущий баланс: <b>" + state.balance + " ₽</b>. Единая бонусная сетка пополнения ЮKassa 54-ФЗ (с автоматическим чеком):</div>";
-  YOOKASSA_BONUS.forEach(function (b) {
-    const tag = b.hit ? " 🔥 ХИТ" : "";
-    html += "<div class='option-card' onclick='topUpBalance(" + b.total + ", " + b.pay + ", " + b.bonus + ")'>";
-    html += "<div class='option-head'><span>Пополнить на " + b.pay + " ₽" + tag + "</span><span style='color:#4ade80;'>+" + b.bonus + " ₽ бонус</span></div>";
-    html += "<div class='option-sub'>На баланс зачислится: <b>" + b.total + " ₽</b> (чек 54-ФЗ на почту/телефон)</div></div>";
-  });
-  html += "<div class='option-card' onclick='topUpBalance(500, 500, 0)'><div class='option-head'><span>Пополнить на 500 ₽ (до 799 ₽)</span><span>+0 ₽ (1 к 1)</span></div></div>";
-  openModal("💳 Пополнение кошелька ЮKassa", html);
-}
+    function openUpgradeModal() {
+      if (!state.currentCar) {
+        addMessage("Сначала пришлите ссылку на объявление с Авито, Авто.ру или Дрома, чтобы углубить по нему разбор.", false);
+        return;
+      }
+      const list = TARIFFS[state.role];
+      const higher = Object.keys(list).map(Number).filter(p => p > state.selectedTariff);
+      if (!higher.length) {
+        openModal(`<div class="modal-title">🏆 Максимальный тариф открыт</div><div class="modal-sub">У вас уже активен самый полный разбор по этому автомобилю.</div><button class="acc-btn" onclick="closeModal()">Понятно</button>`);
+        return;
+      }
+      const btns = higher.map(p => {
+        const diff = Math.max(0, p - state.paidForCurrentCar);
+        const t = list[p];
+        return `
+          <button class="upgrade-btn" style="text-align:left" onclick="applyUpgrade(${p}, ${diff})">
+            <b>${t.name} (${t.count}/${t.total})</b> — доплата <b>${diff} ₽</b> (зачёт ${state.paidForCurrentCar} ₽)<br>
+            <span style="font-size:12px;opacity:0.9;font-weight:400">${t.desc}</span>
+          </button>
+        `;
+      }).join("");
+      openModal(`
+        <div class="modal-title">🔍 Углубить разбор авто</div>
+        <div class="modal-sub">100% зачёт оплаченной суммы (${state.paidForCurrentCar} ₽). Выберите уровень детализации:</div>
+        ${btns}
+        <button class="acc-btn" onclick="closeModal()">Отмена</button>
+      `);
+    }
+    function applyUpgrade(newPrice, diff) {
+      if (state.balance < diff) {
+        closeModal();
+        addMessage(`Для углубления тарифа не хватает ${diff - state.balance} ₽. Нажмите <b>💳 Баланс</b> внизу для пополнения.`, false);
+        return;
+      }
+      state.balance -= diff;
+      state.selectedTariff = newPrice;
+      state.paidForCurrentCar = newPrice;
+      state.activeItemIdx = null;
+      updateBottomBar();
+      closeModal();
+      renderDashboard();
+    }
 
-function topUpBalance(totalAdd, paid, bonus) {
-  state.balance += totalAdd;
-  saveState();
-  applyThemeAndDock();
-  closeModal();
-  addBotMsg("✅ Баланс пополнен на <b>" + paid + " ₽</b>" + (bonus > 0 ? " + <b>" + bonus + " ₽ бонусом</b>" : "") + ". Итого зачислено: <b>" + totalAdd + " ₽</b>. Чек 54-ФЗ сформирован.");
-}
+    function openAboutTariffs() {
+      openModal(`
+        <div class="modal-title">ℹ Тарифы и опции сервиса</div>
+        <div class="modal-sub">
+          <b>👤 Для себя (20 пунктов):</b><br>
+          • 25 ₽ (3/20) — Быстрый отсев за 10 сек<br>
+          • 75 ₽ (7/20) — Вердикт по модели и рынку<br>
+          • 125 ₽ (15/20) — Сценарий звонка, торг + PDF 0 ₽ + Автотека 100 ₽ + Обзор 360° 200 ₽<br>
+          • 200 ₽ (20/20) — Полный рентген + фото + 1-я Автотека 0 ₽ (далее 75 ₽) + Обзор 360° 150 ₽<br><br>
+          <b>💼 Перекуп (17 строк):</b><br>
+          • 35 ₽ (1/17) — Экспресс-фильтр маржи<br>
+          • 100 ₽ (3/17) — Базовый + PDF-шпаргалка 0 ₽<br>
+          • 350 ₽ (17/17) — Профи + Регион сбыта + 1-я Автотека 0 ₽ (далее 75 ₽)
+        </div>
+        <button class="acc-btn" onclick="closeModal()">Закрыть</button>
+      `);
+    }
 
-function openAttachMenu() {
-  openModal("📎 Прикрепить материалы",
-    "<button class='btn-primary' onclick='closeModal();openAutotekaModal()'>📄 Загрузить PDF Автотеки</button>" +
-    "<button class='btn-primary' onclick='closeModal();openVideo360Modal()'>🎥 Загрузить видео для Обзора 360°</button>"
-  );
-}
+    function openWalletModal() {
+      const btns = BONUS_TIERS.map(b => `
+        <button class="acc-btn" style="text-align:left" onclick="topUpBalance(${b.total})">
+          💳 Пополнить на <b>${b.label}</b>
+        </button>
+      `).join("");
+      openModal(`
+        <div class="modal-title">💳 Кошелёк ЮKassa (54-ФЗ)</div>
+        <div class="modal-sub">Текущий баланс: <b>${state.balance} ₽</b>. Выберите сумму пополнения (чек 54-ФЗ придёт автоматически):</div>
+        ${btns}
+        <button class="acc-btn" onclick="closeModal()">Закрыть</button>
+      `);
+    }
 
-function toggleFavorite() {
-  if (!state.currentCar) return;
-  const idx = state.favorites.findIndex(function (f) { return f.id === state.currentCar.id; });
-  if (idx >= 0) state.favorites.splice(idx, 1);
-  else state.favorites.push({ id: state.currentCar.id, title: state.currentCar.title, sub: state.currentCar.sub });
-  saveState();
-  applyThemeAndDock();
-  renderCarReport(state.currentCar, false);
-}
+    function topUpBalance(totalAdd) {
+      state.balance += totalAdd;
+      updateBottomBar();
+      closeModal();
+      addMessage(`✅ Баланс пополнен! Зачислено <b>${totalAdd} ₽</b> с учётом бонуса ЮKassa.`, false);
+    }
 
-function openFavoritesModal() {
-  if (!state.favorites.length) { openModal("⭐ Избранное", "<div class='modal-desc'>Список избранных автомобилей пока пуст.</div>"); return; }
-  let html = "";
-  state.favorites.forEach(function (f) { html += "<div class='criteria-card'><b>" + f.title + "</b><br><span class='car-sub'>" + f.sub + "</span></div>"; });
-  openModal("⭐ Избранное (" + state.favorites.length + ")", html);
-}
+    function openVideo360Modal() {
+      const price = state.selectedTariff >= 200 ? 150 : 200;
+      const reqText = "Здравствуйте! Снимите, пожалуйста, короткое видео на 30–40 секунд вокруг машины с заведённым двигателем (пороги, арки, салон и работа мотора). Заранее спасибо!";
+      openModal(`
+        <div class="modal-title">🎥 Обзор 360° (по видео продавца)</div>
+        <div class="modal-sub">
+          Смартфон сам вырежет до 18 кадров + 30 сек звука. Двухступенчатая проверка брака до оплаты (0 ₽ при темноте, ветре, тряске или подмене авто).<br><br>
+          <b>Шаблон просьбы продавцу:</b><br>
+          <div style="background:var(--bg-sub);padding:9px;border-radius:10px;margin-top:5px;color:#fff;font-size:12px">${reqText}</div>
+        </div>
+        <button class="upgrade-btn" onclick="copyTextAndNotify('${reqText}')">📋 Скопировать текст продавцу</button>
+        <button class="acc-btn" onclick="closeModal()">Закрыть (тариф опции: ${price} ₽)</button>
+      `);
+    }
 
-function resetChatFeed() {
-  document.getElementById("chatFeed").innerHTML = "";
-  addBotMsg("↺ Лента очищена. Пришлите ссылку с Авито, Авто.ру или Дрома либо переключитесь на «🎯 Подобрать по критериям».");
-}
+    function copyTextAndNotify(txt) {
+      if (navigator.clipboard) navigator.clipboard.writeText(txt);
+      closeModal();
+      addMessage("📋 Текст просьбы снятия видео скопирован в буфер обмена.", false);
+    }
 
-function openModal(title, html) { document.getElementById("modalTitle").innerText = title; document.getElementById("modalBody").innerHTML = html; document.getElementById("universalModal").classList.add("open"); }
-function closeModal() { document.getElementById("universalModal").classList.remove("open"); }
-function copyTextSilent(t) { if (navigator.clipboard) navigator.clipboard.writeText(t).catch(function () {}); addBotMsg("📋 Текст скопирован в буфер обмена."); }
-function escapeHtml(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
-function addUserMsg(text) { const f = document.getElementById("chatFeed"); f.insertAdjacentHTML("beforeend", "<div class='msg msg-user'>" + escapeHtml(text) + "<span class='msg-time'>" + nowTime() + " ✓✓</span></div>"); f.scrollTop = f.scrollHeight; }
-function addBotMsg(html) { const f = document.getElementById("chatFeed"); f.insertAdjacentHTML("beforeend", "<div class='msg msg-bot'>" + html + "<span class='msg-time'>" + nowTime() + "</span></div>"); f.scrollTop = f.scrollHeight; }
-function addBotHtml(html) { const f = document.getElementById("chatFeed"); f.insertAdjacentHTML("beforeend", html); f.scrollTop = f.scrollHeight; }
+    function openFavorites() {
+      if (!state.favorites.length) {
+        openModal(`<div class="modal-title">⭐ Избранное</div><div class="modal-sub">Пока пусто. Нажмите «☆ В избранное» в карточке разбора авто.</div><button class="acc-btn" onclick="closeModal()">Закрыть</button>`);
+        return;
+      }
+      const list = state.favorites.map(f => `<button class="acc-btn" style="text-align:left" onclick="loadFav('${f.id}')">🚘 ${f.title}</button>`).join("");
+      openModal(`<div class="modal-title">⭐ Избранные авто (${state.favorites.length})</div>${list}<button class="acc-btn" onclick="closeModal()">Закрыть</button>`);
+    }
 
-initApp();
-</script>
+    function loadFav(id) {
+      const found = state.favorites.find(f => f.id === id);
+      if (found) { state.currentCar = found; state.activeItemIdx = null; renderDashboard(); }
+      closeModal();
+    }
+
+    function openRegionInfo() {
+      openModal(`<div class="modal-title">📍 Опорный регион: Владимир и ЦФО</div><div class="modal-sub">Алгоритмы учитывают реальные цены, коррозионную нагрузку и ликвидность автомобилей во Владимире, ЦФО и по всей России.</div><button class="acc-btn" onclick="closeModal()">Понятно</button>`);
+    }
+
+    function startOnboarding() {
+      openModal(`
+        <div class="modal-title">🚘 Добро пожаловать в АвтоПодбор Эксперт!</div>
+        <div class="modal-sub">Честный отсев автохлама по объявлениям Авито, Авто.ру и Дрома за 10–15 секунд.<br><br>🎁 <b>Акция:</b> пройдите короткое обучение за 15 секунд и получите бесплатный разбор авто (7/20) и подбор моделей!</div>
+        <button class="upgrade-btn" onclick="showNameStep()">Начать обучение (15 сек) →</button>
+        <button class="acc-btn" onclick="confirmSkipTour()">Пропустить обучение</button>
+      `);
+    }
+
+    function showNameStep() {
+      openModal(`
+        <div class="modal-title">👋 Как к вам обращаться?</div>
+        <div class="modal-sub">Введите ваше имя для персональных отчётов и сценариев торга:</div>
+        <input id="nameInput" class="chat-input" style="width:100%;background:var(--bg-sub);padding:10px 12px;border-radius:10px;border:1px solid var(--border);margin-bottom:10px" placeholder="Например: Алексей">
+        <button class="upgrade-btn" onclick="saveNameAndTour()">Далее →</button>
+      `);
+    }
+
+    function saveNameAndTour() {
+      const val = document.getElementById("nameInput").value.trim();
+      state.userName = val || "Автовладелец";
+      showTourStep(1);
+    }
+
+    function showTourStep(step) {
+      if (step === 1) {
+        openModal(`<div class="modal-title">Шаг 1/3 · Подбор по критериям <span class="tour-arrow">➔</span></div><div class="modal-sub">${state.userName}, переключитесь на <b>«🎯 Подобрать по критериям»</b>, чтобы узнать 3–4 живые модели под ваш бюджет и честный стоп-лист (1 попытка в обучении + 1 после).</div><button class="upgrade-btn" onclick="showTourStep(2)">Понятно, далее →</button>`);
+      } else if (step === 2) {
+        openModal(`<div class="modal-title">Шаг 2/3 · Бесплатный разбор 7/20 <span class="tour-arrow">➔</span></div><div class="modal-sub">Вставьте ссылку с Авито, Авто.ру или Дрома — ваш первый разбор по тарифу <b>«Вердикт по модели» (7/20)</b> пройдёт бесплатно (0 ₽).</div><button class="upgrade-btn" onclick="showTourStep(3)">Понятно, далее →</button>`);
+      } else {
+        openModal(`<div class="modal-title">Шаг 3/3 · Цветограмма и углубление <span class="tour-arrow">➔</span></div><div class="modal-sub">В отчёте смотрите две шкалы: <b>Модель</b> (надёжность с завода) и <b>Экземпляр</b> (состояние авто) + вкладку <b>«Подробнее ▾»</b>. Кнопка <b>«🔍 Углубить разбор»</b> засчитывает оплату на 100%.</div><button class="upgrade-btn" onclick="finishTour()">Перейти в сервис 🚀</button>`);
+      }
+    }
+
+    function confirmSkipTour() {
+      openModal(`<div class="modal-title">Вы уверены?</div><div class="modal-sub">Обучение займёт всего 15 секунд и покажет главные фишки отчёта.</div><button class="upgrade-btn" onclick="showNameStep()">Нет, пройти обучение</button><button class="acc-btn" onclick="skipTourConfirmed()">Да, пропустить</button>`);
+    }
+
+    function skipTourConfirmed() {
+      state.onboarded = true;
+      closeModal();
+      addMessage("Вы пропустили обучение. Все бесплатные попытки (1 разбор 7/20 и 2 подбора) сохранены. Вернуться к обучению можно позже через кнопку <b>↺ Сброс</b>.", false);
+    }
+
+    function finishTour() {
+      state.onboarded = true;
+      closeModal();
+      addMessage(`Рад знакомству, <b>${state.userName}</b>! Вставьте ссылку на объявление или выберите подбор по критериям.`, false);
+    }
+
+    function openModal(html) {
+      document.getElementById("modalBody").innerHTML = html;
+      document.getElementById("modalOverlay").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("modalOverlay").classList.remove("open");
+    }
+
+    function updateBottomBar() {
+      document.getElementById("tariffSelectBtn").textContent = "📋 Тариф: " + state.selectedTariff + " ₽";
+      document.getElementById("infoRole").textContent = state.role === "buyer" ? "👤 Для себя" : "💼 Перекуп";
+      document.getElementById("infoFav").textContent = "⭐ Избранное (" + state.favorites.length + ")";
+      document.getElementById("infoBal").textContent = "💳 Баланс: " + state.balance + " ₽";
+    }
+
+    function resetApp() {
+      state.currentCar = null;
+      state.activeItemIdx = null;
+      document.getElementById("chatFeed").innerHTML = "";
+      startOnboarding();
+    }
+
+    updateBottomBar();
+    startOnboarding();
+  </script>
 </body>
 </html>
