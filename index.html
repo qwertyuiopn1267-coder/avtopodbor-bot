@@ -83,28 +83,12 @@
     .chat-box { display: flex; flex-direction: column; gap: 10px; padding-bottom: 112px; }
     .msg { padding: 12px; border-radius: 14px; background: var(--bg-card); border: 1px solid var(--border-subtle); font-size: 13px; }
     .msg.user { align-self: flex-end; background: var(--accent-soft); border-color: var(--accent-border); max-width: 88%; }
-    .chat-dock {
-      position: fixed; left: 0; right: 0; bottom: calc(54px + var(--tg-safe-bottom));
-      padding: 8px 14px; background: var(--bg-main); border-top: 1px solid var(--border-subtle);
-      display: flex; flex-direction: column; gap: 6px; z-index: 20;
-    }
-    .tariff-trigger {
-      width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--accent-soft);
-      border: 1px solid var(--accent-border); color: var(--accent);
-      font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; cursor: pointer;
-    }
+    .chat-dock { position: fixed; left: 0; right: 0; bottom: calc(54px + var(--tg-safe-bottom)); padding: 8px 14px; background: var(--bg-main); border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 6px; z-index: 20; }
+    .tariff-trigger { width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
     .input-row { display: flex; align-items: center; gap: 6px; }
-    .attach-btn, .send-btn {
-      width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border-subtle);
-      background: var(--bg-card); color: var(--text-primary); font-size: 16px;
-      display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
-    }
+    .attach-btn, .send-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border-subtle); background: var(--bg-card); color: var(--text-primary); font-size: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
     .send-btn { background: var(--accent); color: #0E1015; border-color: var(--accent); font-weight: 700; }
-    .chat-input {
-      flex: 1; height: 38px; padding: 0 12px; border-radius: 10px;
-      background: var(--bg-card); border: 1px solid var(--border-subtle);
-      color: var(--text-primary); font-size: 13px; outline: none;
-    }
+    .chat-input { flex: 1; height: 38px; padding: 0 12px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary); font-size: 13px; outline: none; }
     .report-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
     .report-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
     .report-title { font-size: 15px; font-weight: 700; }
@@ -194,6 +178,7 @@
         </div>
         <div id="historyList" style="display:flex;flex-direction:column;gap:8px;"></div>
       </section>
+
       <section class="tab-pane" id="tab-wallet">
         <div class="wallet-card">
           <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -234,11 +219,10 @@
           <div id="topupHint" style="font-size:11px;color:var(--text-secondary);text-align:center;">Введите сумму от 300 ₽ или выберите диапазон кэшбэка</div>
           <button class="pay-btn" id="payTopupBtn" disabled onclick="processTopup()">Пополнить через ЮKassa</button>
         </div>
-
         <div class="wallet-card" id="extraProfileCard" style="display:none;">
           <div style="font-size:13px;font-weight:700;">Партнёрская ссылка и помощь</div>
           <div style="display:flex;gap:6px;">
-            <input class="chat-input" id="refLinkInput" type="text" readonly value="https://t.me" />
+            <input class="chat-input" id="refLinkInput" type="text" readonly value="" />
             <button class="mini-btn primary" onclick="copyRefLink()">Копировать</button>
           </div>
           <button class="mini-btn" style="width:100%;" onclick="openOnboarding(true)">❓ Обучение и FAQ</button>
@@ -302,7 +286,7 @@
 
       <div id="obStep3" style="display:none;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <strong id="obTourTitle" style="font-size:15px;">Шаг 1 из 3: Роли и 100% зачёт</strong>
+          <strong id="obTourTitle" style="font-size:15px;">Шаг 1 из 3: Режимы и 100% зачёт</strong>
           <span id="obTourBadge" style="font-size:11px;color:var(--accent);">1/3</span>
         </div>
         <div style="height:5px;border-radius:99px;background:var(--bg-elevated);margin-bottom:10px;overflow:hidden;">
@@ -434,6 +418,7 @@ function loadState(callback) {
   }
   callback();
 }
+
 function updateHeaderUI() {
   const nameEl = document.getElementById('headerUserName');
   const avatarEl = document.getElementById('userAvatar');
@@ -574,6 +559,7 @@ function finishOnboarding() {
   document.getElementById('onboardOverlay').classList.remove('open');
   persistState();
 }
+
 function setChatMode(mode) {
   state.chatMode = mode;
   document.getElementById('modeLinkBtn').classList.toggle('active', mode === 'link');
@@ -690,7 +676,6 @@ function createReportNode(item) {
   );
   return card;
 }
-
 function handleSend() {
   const inp = document.getElementById('chatInput');
   const text = inp.value.trim();
@@ -836,7 +821,6 @@ function buyAddon(name, price, isFirstFreeTop) {
   closeAddonModal();
   appendChatNode('✅ Опция «' + name + '» (' + price + ' ₽) подключена. Загрузите файл или видео в чат.', false);
 }
-
 function setHistoryFilter(filter) {
   state.historyFilter = filter;
   document.getElementById('filterAllBtn').classList.toggle('active', filter === 'all');
@@ -1014,7 +998,8 @@ document.getElementById('chatInput').addEventListener('keydown', (e) => {
 initTelegramFullscreen();
 loadState(() => {
   const refId = (tgUser && tgUser.id) ? tgUser.id : 'guest';
-  document.getElementById('refLinkInput').value = 'https://t.me_' + refId;
+  const refPrefix = ['https://', 't.me/', 'ai_autopodbor_bot?start=ref_'].join('');
+  document.getElementById('refLinkInput').value = refPrefix + refId;
   updateHeaderUI();
   updateTariffLabel();
   setChatMode('link');
