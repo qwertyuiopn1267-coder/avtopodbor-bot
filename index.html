@@ -99,7 +99,7 @@
     .bars { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
     .bar-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
     .bar-track { height: 6px; border-radius: 99px; background: var(--bg-elevated); overflow: hidden; }
-    .bar-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+    .bar-fill { height: 100%; border-radius: 99px; }
     .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
     .summary-box { background: var(--bg-elevated); padding: 8px; border-radius: 10px; font-size: 12px; }
     .details-toggle {
@@ -111,7 +111,7 @@
     .details-list.open { display: flex; }
     .detail-item { padding: 8px; border-radius: 8px; background: var(--bg-main); border: 1px solid var(--border); font-size: 12px; }
     .phase-tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent-text); margin-bottom: 4px; }
-    .upgrade-bar { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 6px; }
+    .upgrade-bar { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
     .btn-primary {
       background: var(--accent); color: #fff; border: none; border-radius: 10px;
       padding: 9px 12px; font-weight: 600; font-size: 13px; cursor: pointer;
@@ -120,16 +120,29 @@
       background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border);
       border-radius: 10px; padding: 8px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
-    .composer { background: var(--bg-card); border-top: 1px solid var(--border); padding: 8px 12px; flex-shrink: 0; }
+    .composer { position: relative; z-index: 60; background: var(--bg-card); border-top: 1px solid var(--border); padding: 8px 12px; flex-shrink: 0; }
+    .scale-popover {
+      position: absolute; bottom: calc(100% + 8px); left: 12px; right: 12px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+      display: none; flex-direction: column; gap: 10px; z-index: 65;
+    }
+    .scale-popover.open { display: flex; }
     .tariff-strip {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 6px 10px; border-radius: 8px; background: var(--accent-soft);
-      color: var(--accent-text); font-size: 12px; font-weight: 600; margin-bottom: 8px; cursor: pointer;
+      padding: 6px 10px; border-radius: 8px; border: 1px solid transparent;
+      font-size: 12px; font-weight: 600; margin-bottom: 8px; cursor: pointer;
     }
     .input-row { display: flex; align-items: center; gap: 6px; }
     .icon-btn {
       width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--bg-elevated); color: var(--text); font-size: 16px; cursor: pointer; flex-shrink: 0;
+      background: var(--bg-elevated); color: var(--text); display: flex; align-items: center;
+      justify-content: center; cursor: pointer; flex-shrink: 0;
+    }
+    .scale-badge-icon {
+      width: 22px; height: 22px; border-radius: 50%; display: inline-block;
+      background: conic-gradient(#ef4444 0deg 60deg, #f59e0b 60deg 120deg, #22c55e 120deg 180deg, #3b82f6 180deg 240deg, #a855f7 240deg 300deg, #94a3b8 300deg 360deg);
+      border: 2px solid rgba(255, 255, 255, 0.25);
     }
     .chat-input {
       flex: 1; height: 38px; border-radius: 10px; border: 1px solid var(--border);
@@ -139,6 +152,15 @@
       width: 40px; height: 38px; border-radius: 10px; border: none;
       background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; flex-shrink: 0;
     }
+    .tier-silver { border-color: rgba(148, 163, 184, 0.45) !important; background: linear-gradient(135deg, rgba(148, 163, 184, 0.14), rgba(148, 163, 184, 0.04)) !important; color: #cbd5e1 !important; }
+    .tier-silver.selected { border-color: #94A3B8 !important; box-shadow: 0 0 0 1px #94A3B8; }
+
+    .tier-emerald { border-color: rgba(5, 150, 105, 0.45) !important; background: linear-gradient(135deg, rgba(5, 150, 105, 0.16), rgba(5, 150, 105, 0.04)) !important; color: #34d399 !important; }
+    .tier-emerald.selected { border-color: #059669 !important; box-shadow: 0 0 0 1px #059669; }
+
+    .tier-gold { border-color: rgba(212, 175, 55, 0.5) !important; background: linear-gradient(135deg, rgba(212, 175, 55, 0.18), rgba(212, 175, 55, 0.05)) !important; color: #facc15 !important; }
+    .tier-gold.selected { border-color: #D4AF37 !important; box-shadow: 0 0 0 1px #D4AF37; }
+
     .nav {
       display: grid; grid-template-columns: repeat(3, 1fr); background: var(--bg-card);
       border-top: 1px solid var(--border); padding: 6px 0; flex-shrink: 0;
@@ -150,7 +172,7 @@
     .nav-btn.active { color: var(--accent-text); font-weight: 700; }
     .sheet-backdrop {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
-      display: none; align-items: flex-end; justify-content: center; z-index: 50;
+      display: none; align-items: flex-end; justify-content: center; z-index: 70;
     }
     .sheet-backdrop.open { display: flex; }
     .sheet {
@@ -160,13 +182,12 @@
       display: flex; flex-direction: column; gap: 10px;
     }
     .sheet-head { display: flex; justify-content: space-between; align-items: center; }
-    .sheet-title { font-size: 16px; font-weight: 700; }
+    .sheet-title { font-size: 16px; font-weight: 700; color: var(--text); }
     .close-btn { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; }
     .option-card {
       padding: 12px; border-radius: 12px; background: var(--bg-elevated);
       border: 1px solid var(--border); cursor: pointer; display: flex; flex-direction: column; gap: 4px;
     }
-    .option-card.selected { border-color: var(--accent); background: var(--accent-soft); }
     .option-top { display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; }
     .option-sub { font-size: 12px; color: var(--muted); }
     .wallet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
@@ -185,10 +206,9 @@
       border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
     }
     .form-group { display: flex; flex-direction: column; gap: 4px; }
-    .form-label { font-size: 12px; color: var(--muted); }
     .form-input {
-      height: 38px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--bg-main); color: var(--text); padding: 0 10px; font-size: 13px;
+      height: 40px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg-main); color: var(--text); padding: 0 12px; font-size: 14px; outline: none;
     }
   </style>
 </head>
@@ -225,13 +245,12 @@
         <div class="option-top"><span>Баланс кошелька</span><span id="walletBalanceBig">0 ₽</span></div>
         <div class="option-sub" id="freeStatusText">Первый базовый разбор (50 ₽) — 0 ₽</div>
       </div>
-      <div class="card-title">Пополнение через ЮKassa (чек 54-ФЗ, от 300 ₽)</div>
-      <div class="wallet-grid" id="walletPresets"></div>
+      <div class="card-title">Пополнение через ЮKassa (чек 54-ФЗ)</div>
       <div class="form-group">
-        <label class="form-label">Или своя сумма от 300 ₽</label>
-        <input type="number" class="form-input" id="customTopupInput" value="500" min="300" oninput="recalcCashback()" />
+        <input type="number" class="form-input" id="customTopupInput" placeholder="от 300 ₽" min="300" oninput="recalcCashback()" />
       </div>
-      <div class="option-sub" id="cashbackInfo">К зачислению: 525 ₽ (бонус +25 ₽, 5%)</div>
+      <div class="option-sub" id="cashbackInfo">Введите сумму от 300 ₽ (бонусы от 500 ₽)</div>
+      <div class="wallet-grid" id="walletPresets"></div>
       <button class="btn-primary" onclick="processTopup()">Пополнить через ЮKassa</button>
       <div style="display:flex;gap:8px;margin-top:8px;">
         <button class="btn-secondary" style="flex:1" onclick="openOnboarding(true)">❓ Обучение</button>
@@ -240,12 +259,31 @@
     </main>
 
     <div class="composer" id="composerBar">
-      <div class="tariff-strip" id="tariffStrip" onclick="openTariffSheet()">
+      <div class="scale-popover" id="scalePopover">
+        <div class="sheet-head">
+          <div class="sheet-title" style="font-size:14px;">Цветовая шкала оценки и важности</div>
+          <button class="close-btn" onclick="toggleScaleSheet(false)">✕</button>
+        </div>
+        <div style="font-size:12px;line-height:1.65;color:var(--text);">
+          <b>Оценка авто (1–10):</b><br>
+          🔴 <b>1–3:</b> хлам / критический риск<br>
+          🟡 <b>4–6:</b> болячки / требует проверки<br>
+          🟢 <b>7–8:</b> норм / надёжно<br>
+          🔵 <b>9:</b> отлично • 🟣 <b>10:</b> эталон • ⚪️ <b>нет данных</b>
+        </div>
+        <div style="font-size:12px;line-height:1.65;color:var(--muted);border-top:1px solid var(--border);padding-top:8px;">
+          <b>Важность пунктов:</b> 🔴 9–10 критично • 🟡 6–8 важно • 🟢 3–5 справка
+        </div>
+      </div>
+
+      <div class="tariff-strip tier-silver" id="tariffStrip" onclick="openTariffSheet()">
         <span id="activeTariffLabel">Быстрый отсев (7/20) • 0 ₽ (1-й старт)</span>
         <span>▼</span>
       </div>
       <div class="input-row">
-        <button class="icon-btn" onclick="openAddonSheet()" title="Допуслуги">📎</button>
+        <button class="icon-btn" id="scaleToggleBtn" onclick="toggleScaleSheet()" title="Цветовая шкала оценки">
+          <span class="scale-badge-icon"></span>
+        </button>
         <input type="text" class="chat-input" id="chatInput" placeholder="Вставьте ссылку с популярного автосайта" />
         <button class="send-btn" onclick="handleSend()">➤</button>
       </div>
@@ -257,7 +295,6 @@
       <button class="nav-btn" id="navWallet" onclick="switchTab('wallet')"><span>💳</span><span>Кошелёк</span></button>
     </nav>
   </div>
-
   <div class="sheet-backdrop" id="tariffSheet" onclick="if(event.target===this)closeSheets()">
     <div class="sheet">
       <div class="sheet-head">
@@ -271,7 +308,7 @@
   <div class="sheet-backdrop" id="addonSheet" onclick="if(event.target===this)closeSheets()">
     <div class="sheet">
       <div class="sheet-head">
-        <div class="sheet-title">Дополнительные модули (📎)</div>
+        <div class="sheet-title">Дополнительные модули</div>
         <button class="close-btn" onclick="closeSheets()">✕</button>
       </div>
       <div id="addonOptionsList" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -322,18 +359,18 @@
       modelNote: 'Двигатель 1.6 (120 л.с., серия EP6) и 6-ст. робот (AMT) требуют проверки цепи ГРМ, маслосъёмных колпачков и актуатора сцепления.',
       instNote: 'Цена 380 000 ₽ у нижней границы рынка (365–442 тыс. ₽). Заявлены частичные окрасы, 22 записи истории пробега и свежий ТО от 10.07.2026.',
       detailsB2C: new Array(
-        { title: '1. Цена и рынок', text: '380 000 ₽ — ниже средней планки по региону, но для сочетания EP6 + робот на пробеге 207 тыс. км запас на ремонт обязателен.' },
-        { title: '2. Силовой агрегат 1.6 (120 л.с.)', text: 'Проверить холодный пуск, расход масла, течи корпуса масляного фильтра и натяжитель цепи ГРМ.' },
-        { title: '3. Коробка передач (AMT)', text: 'Робот с одним сцеплением: на тесте не должно быть рывков при старте и задержек при переключении 1–2.' },
-        { title: '4. Кузов и окрасы', text: 'Продавец указал частичный окрас. Промерить толщиномером проёмы, пороги и стыки крыльев.' },
-        { title: '5. Юридика и история (4+ владельца)', text: 'Оригинал ПТС и 22 записи в отчёте об истории владения — сверьте расчеты убытков и залоги перед задатком.' },
-        { title: '6. Аудит фото и комплектации Confort', text: 'Двухзонный климат, салон ткань, два ключа. Проверить работу электроручника и зазоры переднего бампера.' },
-        { title: '7. Аргументы для торга', text: 'Сбросить 25 000 – 35 000 ₽ на адаптацию/замену комплекта сцепления робота и ревизию ГРМ.' }
+        { imp: '🔴', title: '1. Цена и рынок (🟡 6/10)', text: '380 000 ₽ — ниже средней планки по региону, но для связки EP6 + робот на пробеге 207 тыс. км запас на ремонт обязателен.' },
+        { imp: '🔴', title: '2. Двигатель 1.6 EP6 (🟡 5/10)', text: 'Проверить холодный пуск, расход масла, течи корпуса масляного фильтра и натяжитель цепи ГРМ.' },
+        { imp: '🔴', title: '3. Коробка передач AMT (🟡 5/10)', text: 'Робот с одним сцеплением: на тесте не должно быть рывков при старте и задержек при переключении 1–2.' },
+        { imp: '🔴', title: '4. Кузов и ЛКП (🟡 6/10)', text: 'Продавец указал частичный окрас. Промерить толщиномером проёмы, пороги и стыки крыльев.' },
+        { imp: '🔴', title: '5. Юр. чистота и ПТС (🟢 7/10)', text: 'Оригинал ПТС и 22 записи в отчёте об истории владения — сверьте расчёты убытков и залоги перед задатком.' },
+        { imp: '🟡', title: '6. Салон и электрика (🟢 7/10)', text: 'Комплектация Confort: двухзонный климат, салон ткань, два ключа. Проверить работу электроручника.' },
+        { imp: '🟡', title: '7. Аргументы для торга (🟢 7/10)', text: 'Сбросить 25 000 – 35 000 ₽ на адаптацию/замену комплекта сцепления робота и ревизию ГРМ.' }
       ),
       detailsB2B: new Array(
-        { phase: 'ДОМА', title: 'Вход и маржа', text: 'Закуп 380 000 ₽ (торг до 345 000 ₽). Потолок быстрой продажи по рынку — 425–435 тыс. ₽. Внимание: связка 1.6 атмосферник + робот низколиквидна в регионах.' },
-        { phase: 'В ПОЛЕ', title: 'Чек-лист приёмки', text: '1) Ошибки по актуатору AMT и остаток сцепления сканером; 2) Дымность EP6 после 5 мин холостого хода; 3) Толщиномер по силовому каркасу.' },
-        { phase: 'ПРОДАЖА', title: 'Упаковка и сбыт', text: 'Акцент на комфорт D-класса за цену бюджетного B-класса, свежий ТО, 2 ключа и прозрачную историю без скрутки.' }
+        { imp: '🔴', phase: 'ДОМА', title: 'Вход и маржа (🟡 6/10)', text: 'Закуп 380 000 ₽ (торг до 345 000 ₽). Потолок быстрой продажи по рынку — 425–435 тыс. ₽. Внимание: связка 1.6 атмосферник + робот низколиквидна в регионах.' },
+        { imp: '🔴', phase: 'В ПОЛЕ', title: 'Чек-лист приёмки (🟡 6/10)', text: '1) Ошибки по актуатору AMT и остаток сцепления сканером; 2) Дымность EP6 после 5 мин холостого хода; 3) Толщиномер по силовому каркасу.' },
+        { imp: '🟡', phase: 'ПРОДАЖА', title: 'Упаковка и сбыт (🟢 7/10)', text: 'Акцент на комфорт D-класса за цену бюджетного B-класса, свежий ТО, 2 ключа и прозрачную историю без скрутки.' }
       )
     };
     const DEFAULT_STATE = {
@@ -404,9 +441,12 @@
 
       const strip = document.getElementById('tariffStrip');
       const input = document.getElementById('chatInput');
+      const tiers = new Array('tier-silver', 'tier-emerald', 'tier-gold');
+
       if (state.chatMode === 'link') {
         const t = TARIFFS[state.role][state.tariffIdx];
         const price = getEffectivePrice(t);
+        strip.className = 'tariff-strip ' + tiers[state.tariffIdx];
         document.getElementById('activeTariffLabel').textContent =
           t.name + ' • ' + (price === 0 ? '0 ₽ (бесплатный старт)' : price + ' ₽');
         strip.style.pointerEvents = 'auto';
@@ -414,6 +454,7 @@
       } else {
         const cPrice = state.criteriaCount < 2 ? 0 : 50;
         const left = Math.max(0, 2 - state.criteriaCount);
+        strip.className = 'tariff-strip tier-silver';
         document.getElementById('activeTariffLabel').textContent =
           cPrice === 0 ? 'Подбор по критериям • 0 ₽ (осталось ' + left + ' из 2)' : 'Подбор по критериям • 50 ₽';
         strip.style.pointerEvents = 'none';
@@ -431,6 +472,7 @@
     }
 
     function switchTab(tab) {
+      toggleScaleSheet(false);
       new Array('chat', 'history', 'wallet').forEach(t => {
         const cap = t.charAt(0).toUpperCase() + t.slice(1);
         document.getElementById('view' + cap).classList.toggle('active', t === tab);
@@ -447,7 +489,17 @@
       box.scrollTop = box.scrollHeight;
     }
 
+    function getScoreMeta(score) {
+      if (score === null || score === undefined) return { color: '#94a3b8', dot: '⚪️' };
+      if (score <= 3) return { color: '#ef4444', dot: '🔴' };
+      if (score <= 6) return { color: '#f59e0b', dot: '🟡' };
+      if (score <= 8) return { color: '#22c55e', dot: '🟢' };
+      if (score === 9) return { color: '#3b82f6', dot: '🔵' };
+      return { color: '#a855f7', dot: '🟣' };
+    }
+
     function handleSend() {
+      toggleScaleSheet(false);
       const input = document.getElementById('chatInput');
       const text = input.value.trim();
       if (!text) return;
@@ -463,7 +515,7 @@
         state.balance -= price;
         state.criteriaCount += 1;
         saveState();
-        appendMsg('<b>Подбор по критериям (' + price + ' ₽):</b><br>По вашему запросу «' + text.replace(/</g, '&lt;') + '» найдено 3 варианта. Для детального отчёта вставьте ссылку на конкретный автомобиль.', 'bot');
+        appendMsg('<b>Подбор по критериям (' + price + ' ₽):</b><br>По вашему запросу «' + text.replace(/</g, '&lt;') + '» найдено 3 варианта в регионе. Для детального отчёта вставьте ссылку на конкретный автомобиль.', 'bot');
         return;
       }
 
@@ -497,18 +549,22 @@
     function renderAnalysisCard(rec) {
       const t = TARIFFS[rec.role][rec.tariffIdx];
       const items = rec.role === 'b2b' ? TEST_CAR.detailsB2B : TEST_CAR.detailsB2C;
+      const relMeta = getScoreMeta(TEST_CAR.relScore);
+      const condMeta = getScoreMeta(TEST_CAR.condScore);
+
       const detailsHtml = items.map(it =>
         '<div class="detail-item">' +
-        (it.phase ? '<div class="phase-tag">[' + it.phase + ']</div>' : '') +
-        '<div><b>' + it.title + ':</b> ' + it.text + '</div></div>'
+        (it.phase ? '<div class="phase-tag">[' + it.phase + ']</div> ' : '') +
+        '<div>' + it.imp + ' <b>' + it.title + ':</b> ' + it.text + '</div></div>'
       ).join('');
 
-      let upgradeHtml = '';
+      let upgradeHtml = '<div class="upgrade-bar">';
       if (rec.tariffIdx < 2) {
         const nextT = TARIFFS[rec.role][rec.tariffIdx + 1];
         const diff = Math.max(0, nextT.price - rec.paid);
-        upgradeHtml = '<div class="upgrade-bar"><button class="btn-primary" onclick="upgradeRecord(' + rec.id + ')">Углубить до «' + nextT.name + '» (+' + diff + ' ₽ со 100% зачётом)</button></div>';
+        upgradeHtml += '<button class="btn-primary" onclick="upgradeRecord(' + rec.id + ')">Углубить до «' + nextT.name + '» (+' + diff + ' ₽ со 100% зачётом)</button>';
       }
+      upgradeHtml += '<button class="btn-secondary" onclick="openAddonSheet(' + rec.tariffIdx + ')">➕ Отчёт истории / Обзор 360°</button></div>';
 
       const cardId = 'det_' + rec.id + '_' + rec.tariffIdx;
       const html =
@@ -517,8 +573,8 @@
         '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">' + TEST_CAR.meta + '</div>' +
         '<div class="verdict-badge ' + TEST_CAR.verdictClass + '">⚠️ ' + TEST_CAR.verdict + '</div>' +
         '<div class="bars">' +
-          '<div><div class="bar-row"><span>Надёжность модели</span><span>' + TEST_CAR.relScore + '/10</span></div><div class="bar-track"><div class="bar-fill" style="width:' + (TEST_CAR.relScore * 10) + '%"></div></div></div>' +
-          '<div><div class="bar-row"><span>Состояние экземпляра</span><span>' + TEST_CAR.condScore + '/10</span></div><div class="bar-track"><div class="bar-fill" style="width:' + (TEST_CAR.condScore * 10) + '%"></div></div></div>' +
+          '<div><div class="bar-row"><span>Надёжность модели</span><span>' + relMeta.dot + ' ' + TEST_CAR.relScore + '/10</span></div><div class="bar-track"><div class="bar-fill" style="width:' + (TEST_CAR.relScore * 10) + '%;background:' + relMeta.color + ';"></div></div></div>' +
+          '<div><div class="bar-row"><span>Состояние экземпляра</span><span>' + condMeta.dot + ' ' + TEST_CAR.condScore + '/10</span></div><div class="bar-track"><div class="bar-fill" style="width:' + (TEST_CAR.condScore * 10) + '%;background:' + condMeta.color + ';"></div></div></div>' +
         '</div>' +
         '<div class="summary-grid">' +
           '<div class="summary-box"><b>Модель:</b> ' + TEST_CAR.modelNote + '</div>' +
@@ -554,11 +610,21 @@
       if (btn) btn.textContent = rec.fav ? '★ В избранном' : '☆ В избранное';
       saveState();
     }
+
+    function toggleScaleSheet(force) {
+      const pop = document.getElementById('scalePopover');
+      const nextState = typeof force === 'boolean' ? force : !pop.classList.contains('open');
+      pop.classList.toggle('open', nextState);
+    }
+
     function openTariffSheet() {
+      toggleScaleSheet(false);
+      const tiers = new Array('tier-silver', 'tier-emerald', 'tier-gold');
       const list = document.getElementById('tariffOptionsList');
       list.innerHTML = TARIFFS[state.role].map((t, idx) => {
         const price = getEffectivePrice(t);
-        return '<div class="option-card ' + (idx === state.tariffIdx ? 'selected' : '') + '" onclick="selectTariff(' + idx + ')">' +
+        const sel = idx === state.tariffIdx ? ' selected' : '';
+        return '<div class="option-card ' + tiers[idx] + sel + '" onclick="selectTariff(' + idx + ')">' +
           '<div class="option-top"><span>' + t.name + '</span><span>' + (price === 0 ? '0 ₽ (1-й старт)' : price + ' ₽') + '</span></div>' +
           '<div class="option-sub">' + t.desc + '</div></div>';
       }).join('');
@@ -571,8 +637,10 @@
       updateUI();
     }
 
-    function openAddonSheet() {
-      const isTop = state.tariffIdx === 2;
+    function openAddonSheet(recTariffIdx) {
+      toggleScaleSheet(false);
+      const tIdx = typeof recTariffIdx === 'number' ? recTariffIdx : state.tariffIdx;
+      const isTop = tIdx === 2;
       const histLabel = isTop ? '0 ₽ (1-й) / 75 ₽' : '100 ₽';
       const histNum = isTop ? 0 : 100;
       const v360Num = isTop ? 100 : 150;
@@ -615,12 +683,12 @@
     }
 
     function renderWalletPresets() {
-      const presets = new Array(300, 800, 1100, 1400, 2000, 5000);
+      const presets = new Array(500, 1000, 2000, 3000, 5000, 10000);
       document.getElementById('walletPresets').innerHTML = presets.map(p => {
         const pct = getCashbackPercent(p);
         return '<button class="preset-btn" onclick="selectPreset(' + p + ')">' +
-          '<b>' + p + ' ₽</b>' +
-          '<span class="bonus-tag">' + (pct > 0 ? '+' + pct + '%' : 'мин. сумма') + '</span></button>';
+          '<b>' + p.toLocaleString('ru-RU') + ' ₽</b>' +
+          '<span class="bonus-tag">+' + pct + '%</span></button>';
       }).join('');
     }
 
@@ -630,12 +698,22 @@
     }
 
     function recalcCashback() {
-      const val = Math.max(0, Number(document.getElementById('customTopupInput').value) || 0);
+      const raw = document.getElementById('customTopupInput').value.trim();
+      const info = document.getElementById('cashbackInfo');
+      if (!raw) {
+        info.textContent = 'Введите сумму от 300 ₽ (бонусы от 500 ₽)';
+        return;
+      }
+      const val = Math.max(0, Number(raw) || 0);
+      if (val < 300) {
+        info.textContent = 'Минимальная сумма пополнения через ЮKassa — 300 ₽';
+        return;
+      }
       const pct = getCashbackPercent(val);
       const bonus = Math.round(val * pct / 100);
-      document.getElementById('cashbackInfo').textContent = val < 300
-        ? 'Минимальная сумма пополнения через ЮKassa — 300 ₽'
-        : 'К зачислению: ' + (val + bonus) + ' ₽ (бонус +' + bonus + ' ₽, ' + pct + '%)';
+      info.textContent = bonus > 0
+        ? 'К зачислению: ' + (val + bonus) + ' ₽ (бонус +' + bonus + ' ₽, ' + pct + '%)'
+        : 'К зачислению: ' + val + ' ₽ (бонусы начисляются от 500 ₽)';
     }
 
     function processTopup() {
