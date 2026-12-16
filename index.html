@@ -307,7 +307,6 @@
   }
   .accordion-item.open .acc-body { display: block; }
   .locked-point { opacity: 0.55; }
-
   .vs-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -448,7 +447,7 @@
 <body>
 <div class="toast" id="toast"></div>
 
-<div class="onboard-overlay" id="onboardOverlay">
+<div class="onboard-overlay hidden" id="onboardOverlay">
   <div class="onboard-card" id="onboardCard"></div>
 </div>
 
@@ -577,7 +576,6 @@
     </div>
   </div>
 </section>
-
 <div class="dock-tariff-wrap" id="dockTariffWrap">
   <button type="button" class="dock-tariff-btn" onclick="toggleTariffDrawer()">
     <span>📋 Выбрать тариф для нового разбора</span>
@@ -624,9 +622,10 @@
 </div>
 
 <script>
-
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-const tgUserName = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) ? tg.initDataUnsafe.user.first_name : '';
+const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {};
+const tgUserId = tgUser.id ? String(tgUser.id) : 'guest';
+const STORAGE_KEY = 'ape_state_v1_' + tgUserId;
 
 const TARIFFS = {
   b2c: [
@@ -651,9 +650,9 @@ const WALLET_PACKAGES = [
 ];
 
 const state = {
-  userName: tgUserName || 'Алексей',
+  userName: tgUser.first_name || 'Алексей',
   onboardStep: 0,
-  onboardBonusGranted: false,
+  onboardCompleted: false,
   role: 'b2c',
   workspaceMode: 'link',
   selectedTariffIndex: 0,
@@ -668,6 +667,43 @@ const state = {
   historyFilter: 'all',
   compareIds: []
 };
+function applySavedSnapshot(rawJson) {
+  if (!rawJson) return false;
+  try {
+    const d = JSON.parse(rawJson);
+    if (!d || typeof d !== 'object') return false;
+    if (typeof d.userName === 'string' && d.userName) state.userName = d.userName;
+    if (typeof d.onboardCompleted === 'boolean') state.onboardCompleted = d.onboardCompleted;
+    if (d.role === 'b2c' || d.role === 'b2b') state.role = d.role;
+    if (typeof d.balance === 'number') state.balance = d.balance;
+    if (typeof d.b2cFirstFreeUsed === 'boolean') state.b2cFirstFreeUsed = d.b2cFirstFreeUsed;
+    if (typeof d.topTierAutotekaFreeUsed === 'boolean') state.topTierAutotekaFreeUsed = d.topTierAutotekaFreeUsed;
+    if (typeof d.criteriaFreeLeft === 'number') state.criteriaFreeLeft = d.criteriaFreeLeft;
+    if (Array.isArray(d.history)) state.history = d.history;
+    if (Array.isArray(d.favoriteIds)) state.favoriteIds = d.favoriteIds;
+    return true;
+  } catch (e) { return false; }
+}
+
+function savePersistedState() {
+  const payload = JSON.stringify({
+    userName: state.userName,
+    onboardCompleted: state.onboardCompleted,
+    role: state.role,
+    balance: state.balance,
+    b2cFirstFreeUsed: state.b2cFirstFreeUsed,
+    topTierAutotekaFreeUsed: state.topTierAutotekaFreeUsed,
+    criteriaFreeLeft: state.criteriaFreeLeft,
+    history: state.history.slice(0, 30),
+    favoriteIds: state.favoriteIds.slice(0, 30)
+  });
+  try { localStorage.setItem(STORAGE_KEY, payload); } catch (e) {}
+  try {
+    if (tg && tg.CloudStorage && typeof tg.CloudStorage.setItem === 'function') {
+      tg.CloudStorage.setItem(STORAGE_KEY, payload);
+    }
+  } catch (e) {}
+}
 
 function fmt(num) { return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
 function escapeHtml(s) {
@@ -682,7 +718,6 @@ function showToast(text) {
   clearTimeout(window._toastTimer);
   window._toastTimer = setTimeout(function () { el.style.display = 'none'; }, 2500);
 }
-
 function openOnboarding(fromMenu) {
   state.onboardStep = fromMenu ? 2 : 0;
   document.getElementById('onboardOverlay').classList.remove('hidden');
@@ -716,7 +751,7 @@ function renderOnboarding() {
     ];
     const nextBtn = step < 3
       ? '<button type="button" class="btn btn-primary" onclick="state.onboardStep++; renderOnboarding()">Далее (' + (step + 1) + '/3) →</button>'
-      : '<button type="button" class="btn btn-primary" onclick="finishOnboarding(false)">Перейти в «АвтоПодбор Эксперт» 🚀</button>';
+      : '<button type="button" class="btn btn-primary" onclick="finishOnboarding()">Перейти в «АвтоПодбор Эксперт» 🚀</button>';
     card.innerHTML =
       '<div class="tut-progress">' + dots + '</div>' +
       '<h3 style="font-size:16px; margin-bottom:8px;">' + titles[step - 1] + '</h3>' +
@@ -730,6 +765,7 @@ function saveOnboardName() {
   const inp = document.getElementById('onboardNameInput');
   const val = inp ? inp.value.trim() : '';
   if (val) state.userName = val;
+  savePersistedState();
   updateHeaderUserUI();
   state.onboardStep = 2;
   renderOnboarding();
@@ -739,19 +775,28 @@ function confirmSkipOnboarding() {
   document.getElementById('onboardCard').innerHTML =
     '<h3 style="font-size:16px; margin-bottom:8px;">Пропустить обучение?</h3>' +
     '<p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">Стартовые бонусы (<b>1 разбор 7/20</b> и <b>2 подбора</b>) сохранятся. Вернуться к подсказкам можно в любой момент во вкладке «Профиль и Кошелёк».</p>' +
-    '<button type="button" class="btn btn-primary" onclick="finishOnboarding(true)">Да, пропустить</button>' +
+    '<button type="button" class="btn btn-primary" onclick="finishOnboarding()">Да, пропустить</button>' +
     '<button type="button" class="btn btn-ghost" onclick="renderOnboarding()">Вернуться к обучению</button>';
 }
+function renderWelcomeChatMessage() {
+  const feed = document.getElementById('chatFeed');
+  if (feed.children.length > 0) return;
+  const freeInfo = (!state.b2cFirstFreeUsed || state.criteriaFreeLeft > 0)
+    ? 'Доступно: <b>' + (!state.b2cFirstFreeUsed ? '1 бесплатный разбор (7/20)' : 'бесплатный разбор использован') + '</b> и <b>' + state.criteriaFreeLeft + ' бесплатных подбора</b>.'
+    : 'Стартовые бесплатные попытки использованы. Тарифы от <b>35 ₽</b>.';
+  const demoBtn = !state.b2cFirstFreeUsed
+    ? '<div style="margin-top:8px;"><button type="button" class="btn btn-primary" onclick="runDemoLink()">🚗 Запустить бесплатный тестовый разбор</button></div>'
+    : '';
+  feed.innerHTML =
+    '<div class="msg msg-system">Привет, <b>' + escapeHtml(state.userName) + '</b>! ' + freeInfo + '<br><br>Вставьте ссылку с Авито, Авто.ру или Дром в поле ниже (текст без ссылки стоит <b>0 ₽</b>).' + demoBtn + '</div>';
+}
 
-function finishOnboarding(skipped) {
+function finishOnboarding() {
+  state.onboardCompleted = true;
+  savePersistedState();
   document.getElementById('onboardOverlay').classList.add('hidden');
   updateHeaderUserUI();
-  if (!state.onboardBonusGranted) {
-    state.onboardBonusGranted = true;
-    const feed = document.getElementById('chatFeed');
-    feed.innerHTML =
-      '<div class="msg msg-system">Привет, <b>' + escapeHtml(state.userName) + '</b>! Для вас активны <b>1 бесплатный разбор (7/20)</b> и <b>2 бесплатных подбора по критериям</b>.<br><br>Вставьте ссылку с Авито, Авто.ру или Дром в поле ниже (сообщение без ссылки стоит <b>0 ₽</b>) или протестируйте демо-разбор:<div style="margin-top:8px;"><button type="button" class="btn btn-primary" onclick="runDemoLink()">🚗 Запустить тестовый разбор</button></div></div>';
-  }
+  renderWelcomeChatMessage();
 }
 
 function updateHeaderUserUI() {
@@ -769,6 +814,7 @@ function toggleRole() {
   state.selectedTariffIndex = 0;
   document.body.classList.toggle('role-b2b', state.role === 'b2b');
   if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+  savePersistedState();
   updateHeaderUserUI();
   renderTariffSelector();
   renderTariffMemo();
@@ -786,7 +832,6 @@ function switchTab(tab) {
   if (tab === 'history') renderHistoryAndCompare();
   if (tab === 'wallet') { renderTariffMemo(); renderWallet(); }
 }
-
 function setWorkspaceMode(mode) {
   state.workspaceMode = mode;
   document.getElementById('tabModeLink').classList.toggle('active', mode === 'link');
@@ -842,7 +887,6 @@ function detectCarTitleFromUrl(url) {
   if (/auto\.ru/i.test(url)) return 'Toyota Camry XV70, 2019 (Авто.ру)';
   return 'Mazda CX-5 II, 2018 (Дром)';
 }
-
 function handleSendMessage() {
   const input = document.getElementById('linkInput');
   const raw = input.value.trim();
@@ -897,10 +941,10 @@ function handleSendMessage() {
   };
   state.activeReport = report;
   state.history.unshift(report);
+  savePersistedState();
   renderActiveReport();
   showToast('Отчёт готов (списано ' + cost + ' ₽)');
 }
-
 function renderActiveReport() {
   const r = state.activeReport;
   if (!r) return;
@@ -954,9 +998,8 @@ function upgradeReport(targetLevel) {
   const diff = Math.max(0, targetTariff.price - r.effectiveCredit);
   if (state.balance < diff) { showToast('Не хватает ' + (diff - state.balance) + ' ₽'); switchTab('wallet'); return; }
   state.balance -= diff; r.level = targetLevel; r.paidAmount += diff; r.effectiveCredit = targetTariff.price;
-  updateBalanceUI(); renderActiveReport(); showToast('Углублено за +' + diff + ' ₽ (100% зачёт)');
+  savePersistedState(); updateBalanceUI(); renderActiveReport(); showToast('Углублено за +' + diff + ' ₽ (100% зачёт)');
 }
-
 function copyFullReport() {
   const r = state.activeReport;
   if (!r) return;
@@ -994,7 +1037,7 @@ function orderAddon(type, price) {
   if (state.balance < price) { closeModal('addonsModal'); showToast('Нужно ' + price + ' ₽'); switchTab('wallet'); return; }
   state.balance -= price;
   if (type === 'autoteka' && price === 0) state.topTierAutotekaFreeUsed = true;
-  updateBalanceUI(); closeModal('addonsModal');
+  savePersistedState(); updateBalanceUI(); closeModal('addonsModal');
   showToast(type === 'autoteka' ? 'Автотека PDF принята (' + price + ' ₽)' : 'Обзор 360° оформлен (' + price + ' ₽)');
 }
 
@@ -1006,22 +1049,25 @@ function openDetailsModal() {
   document.getElementById('detailsModal').classList.add('open');
 }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-
 function runCriteriaSearch() {
   const budget = document.getElementById('critBudget').value || '1500000';
   const cost = state.criteriaFreeLeft > 0 ? 0 : 50;
   if (state.balance < cost) { showToast('Нужно 50 ₽ для подбора'); switchTab('wallet'); return; }
   if (state.criteriaFreeLeft > 0) state.criteriaFreeLeft--; else state.balance -= 50;
-  updateBalanceUI();
+  savePersistedState(); updateBalanceUI(); updateCriteriaQuotaUI();
+  document.getElementById('criteriaResults').innerHTML = '<div class="card"><div class="card-title"><span>Топ-3 до ' + fmt(budget) + ' ₽</span><span class="badge">Списано: ' + cost + ' ₽</span></div><div class="addon-row"><b>1. Toyota RAV4 (XA40)</b> — минимальная потеря в цене.</div><div class="addon-row"><b>2. Mazda CX-5 II</b> — 2.0 SkyActiv + 6АКПП.</div><div class="addon-row" style="margin-bottom:0;"><b>3. Kia Sportage IV</b> — обязателен эндоскоп цилиндров.</div></div>';
+}
+
+function updateCriteriaQuotaUI() {
   document.getElementById('criteriaQuotaBadge').textContent = state.criteriaFreeLeft > 0 ? 'Бесплатно: ' + state.criteriaFreeLeft + ' из 2' : 'Тариф: 50 ₽';
   document.getElementById('btnRunCriteria').textContent = state.criteriaFreeLeft > 0 ? 'Подобрать модели (0 ₽)' : 'Подобрать модели (50 ₽)';
-  document.getElementById('criteriaResults').innerHTML = '<div class="card"><div class="card-title"><span>Топ-3 до ' + fmt(budget) + ' ₽</span><span class="badge">Списано: ' + cost + ' ₽</span></div><div class="addon-row"><b>1. Toyota RAV4 (XA40)</b> — минимальная потеря в цене.</div><div class="addon-row"><b>2. Mazda CX-5 II</b> — 2.0 SkyActiv + 6АКПП.</div><div class="addon-row" style="margin-bottom:0;"><b>3. Kia Sportage IV</b> — обязателен эндоскоп цилиндров.</div></div>';
 }
 
 function toggleFavoriteReport(id) {
   const idx = state.favoriteIds.indexOf(id);
   if (idx > -1) { state.favoriteIds.splice(idx, 1); showToast('Убрано из избранного'); }
   else { state.favoriteIds.push(id); showToast('Добавлено в избранное ★'); }
+  savePersistedState();
   if (state.activeReport && state.activeReport.id === id) renderActiveReport();
   renderHistoryAndCompare();
 }
@@ -1037,9 +1083,7 @@ function openReportFromHistory(id) {
   const found = state.history.find(function (h) { return h.id === id; });
   if (!found) return;
   state.activeReport = found;
-  setWorkspaceMode('link');
-  switchTab('chat');
-  renderActiveReport();
+  setWorkspaceMode('link'); switchTab('chat'); renderActiveReport();
 }
 
 function renderHistoryAndCompare() {
@@ -1063,7 +1107,6 @@ function renderHistoryAndCompare() {
   document.getElementById('compareMatrixContainer').innerHTML = sel.length < 2 ? '' :
     '<table class="compare-table"><tr><th>Авто</th>' + sel.map(function (i) { return '<th>' + i.carTitle.split(',')[0] + '</th>'; }).join('') + '</tr><tr><td>Цена</td>' + sel.map(function (i) { return '<td>' + i.priceRub + '</td>'; }).join('') + '</tr><tr><td>Вердикт</td>' + sel.map(function (i) { return '<td>' + i.verdict + '</td>'; }).join('') + '</tr></table>';
 }
-
 function toggleCompare(id) {
   const idx = state.compareIds.indexOf(id);
   if (idx > -1) state.compareIds.splice(idx, 1);
@@ -1072,7 +1115,7 @@ function toggleCompare(id) {
   renderHistoryAndCompare();
 }
 
-function toggleTariffMemo(btn) {
+function toggleTariffMemo() {
   const body = document.getElementById('tariffMemoBody');
   const open = !body.classList.contains('open');
   body.classList.toggle('open', open);
@@ -1088,7 +1131,7 @@ function renderTariffMemo() {
     list.map(function (t) {
       return '<div style="padding:7px 0; border-top:1px solid var(--border);"><b>' + t.name + ' (' + t.points + ') — ' + t.price + ' ₽</b><br>' + t.desc + '</div>';
     }).join('') +
-    '<div style="padding-top:7px; border-top:1px solid var(--border); color:#FCD34D;">• Подбор по критериям: 1-й и 2-й — <b>0 ₽</b>, с 3-го — <b>50 ₽</b>.<br>• Текст без ссылки в чате стоит <b>0 ₽</b>; при углублении тарифа — <b>100% зачёт</b>.</div>';
+    '<div style="padding-top:7px; border-top:1px solid var(--border); color:#FCD34D;">• Подбор по критериям: 1-й и 2-й — <b>0 ₽</b>, с 3-го — <b>50 ₽</b>.<br>• Текст без ссылки стоит <b>0 ₽</b>; при углублении тарифа — <b>100% зачёт</b>.</div>';
 }
 
 function calcDepositBonus(amt) {
@@ -1096,8 +1139,7 @@ function calcDepositBonus(amt) {
   if (amt >= 5000) {
     const t = { 5000: [850, '17,0%'], 6000: [1100, '18,3%'], 7000: [1350, '19,3%'], 8000: [1600, '20,0%'], 9000: [1850, '20,6%'], 10000: [2100, '21,0%'] };
     const b = t[amt] ? t[amt][0] : Math.round(amt * 0.21);
-    const p = t[amt] ? t[amt][1] : '21,0%';
-    return { valid: true, bonus: b, pct: p, total: amt + b };
+    return { valid: true, bonus: b, pct: t[amt] ? t[amt][1] : '21,0%', total: amt + b };
   }
   let matched = null;
   WALLET_PACKAGES.forEach(function (p) { if (amt >= p.pay) matched = p; });
@@ -1114,7 +1156,7 @@ function renderWallet() {
 
 function selectDepositPkg(amt) { state.depositAmount = amt; document.getElementById('depositInput').value = amt; renderWallet(); }
 function onDepositInputChange() { state.depositAmount = Math.max(0, Math.floor(Number(document.getElementById('depositInput').value) || 0)); renderWallet(); }
-function stepDeposit(delta) { const base = state.depositAmount < 5000 && delta > 0 ? 5000 : Math.max(300, state.depositAmount + delta); selectDepositPkg(base); }
+function stepDeposit(delta) { selectDepositPkg(state.depositAmount < 5000 && delta > 0 ? 5000 : Math.max(300, state.depositAmount + delta)); }
 
 function updateDepositSummaryUI() {
   const amt = state.depositAmount, info = calcDepositBonus(amt), btn = document.getElementById('btnPayDeposit');
@@ -1130,7 +1172,7 @@ function updateDepositSummaryUI() {
 function payDeposit() {
   const info = calcDepositBonus(state.depositAmount);
   if (!info.valid) return;
-  state.balance += info.total; updateBalanceUI(); showToast('ЮKassa: зачислено ' + fmt(info.total) + ' ₽');
+  state.balance += info.total; savePersistedState(); updateBalanceUI(); showToast('ЮKassa: зачислено ' + fmt(info.total) + ' ₽');
 }
 
 function updateBalanceUI() { const s = fmt(state.balance) + ' ₽'; document.getElementById('headerBalance').textContent = s; document.getElementById('walletBigBalance').textContent = s; }
@@ -1138,7 +1180,22 @@ function copyRefLink() { if (navigator.clipboard) navigator.clipboard.writeText(
 function scrollToBottom() { const v = document.getElementById('screen-chat'); v.scrollTop = v.scrollHeight; }
 document.getElementById('linkInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); handleSendMessage(); } });
 
-updateHeaderUserUI(); renderTariffSelector(); renderTariffMemo(); renderWallet(); updateBalanceUI(); openOnboarding(false);
+function bootstrapApp() {
+  try { applySavedSnapshot(localStorage.getItem(STORAGE_KEY)); } catch (e) {}
+  const syncUI = function () {
+    document.body.classList.toggle('role-b2b', state.role === 'b2b');
+    updateHeaderUserUI(); renderTariffSelector(); renderTariffMemo(); renderWallet(); updateBalanceUI(); updateCriteriaQuotaUI();
+    if (state.onboardCompleted) { document.getElementById('onboardOverlay').classList.add('hidden'); renderWelcomeChatMessage(); }
+    else { openOnboarding(false); }
+  };
+  syncUI();
+  if (tg && tg.CloudStorage && typeof tg.CloudStorage.getItem === 'function') {
+    tg.CloudStorage.getItem(STORAGE_KEY, function (err, val) {
+      if (!err && val && applySavedSnapshot(val)) { try { localStorage.setItem(STORAGE_KEY, val); } catch (e) {} syncUI(); }
+    });
+  }
+}
+bootstrapApp();
 </script>
 </body>
 </html>
