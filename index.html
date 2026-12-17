@@ -89,7 +89,6 @@ background: var(--bg-card); border-bottom: 1px solid var(--border); flex-shrink:
 height: 36px; border-radius: 8px; border: 1px solid var(--border);
 background: var(--bg-main); color: var(--text); padding: 0 8px; font-size: 12px; outline: none; width: 100%;
 }
-
 .main-view { flex: 1; overflow-y: auto; padding: 12px; display: none; flex-direction: column; gap: 12px; }
 .main-view.active { display: flex; }
 .msg {
@@ -104,6 +103,12 @@ border: 1px solid var(--accent); color: var(--text); white-space: pre-wrap;
 align-self: flex-start; background: var(--bg-card);
 border: 1px solid var(--border); width: 100%; max-width: 100%;
 }
+.report-mini-bar {
+display: none; justify-content: space-between; align-items: center; gap: 8px;
+font-weight: 700; font-size: 13px; cursor: pointer;
+}
+.msg.report-card.collapsed .report-mini-bar { display: flex; }
+.msg.report-card.collapsed .report-full-body { display: none; }
 .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
 .card-title { font-weight: 700; font-size: 15px; }
 .fav-btn {
@@ -205,6 +210,7 @@ background: var(--bg-main); color: var(--text); padding: 0 10px; font-size: 13px
 .tier-emerald.selected { border-color: #059669 !important; box-shadow: 0 0 0 1px #059669; }
 .tier-gold { border-color: rgba(212, 175, 55, 0.5) !important; background: linear-gradient(135deg, rgba(212, 175, 55, 0.18), rgba(212, 175, 55, 0.05)) !important; color: #facc15 !important; }
 .tier-gold.selected { border-color: #D4AF37 !important; box-shadow: 0 0 0 1px #D4AF37; }
+
 .nav { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--bg-card); border-top: 1px solid var(--border); padding: 6px 0; flex-shrink: 0; }
 .nav-btn { background: none; border: none; color: var(--muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; padding: 4px; }
 .nav-btn.active { color: var(--accent-text); font-weight: 700; }
@@ -284,12 +290,13 @@ padding: 16px 14px calc(16px + var(--safe-bottom)); display: flex; flex-directio
 <div class="card-title">История проверок и ★ Избранное</div>
 <div id="historyList" style="display:flex;flex-direction:column;gap:8px;"></div>
 </main>
+
 <main class="main-view" id="viewWallet">
 <div class="option-card">
-<div class="option-top"><span>Основной счёт (живые ₽)</span><span id="realBalanceVal">0 ₽</span></div>
-<div class="option-top" style="margin-top:4px;"><span>Бонусный счёт</span><span id="bonusBalanceVal" style="color:var(--ok);">0 ₽</span></div>
+<div class="option-top"><span>Собственных</span><span id="realBalanceVal">0 ₽</span></div>
+<div class="option-top" style="margin-top:4px;"><span>Бонусных</span><span id="bonusBalanceVal" style="color:var(--ok);">0 ₽</span></div>
 <div class="option-sub" id="freeStatusText" style="margin-top:4px;">Доступен 1 бесплатный базовый разбор (59 ₽ → 0 ₽)</div>
-<div class="option-sub" style="font-size:11px;">Первым списывается основной счёт, затем бонусный.</div>
+<div class="option-sub" style="font-size:11px;">Первым списывается счёт собственных средств, затем бонусных.</div>
 </div>
 
 <div class="card-title">Пополнение через ЮKassa (чек 54-ФЗ)</div>
@@ -371,7 +378,7 @@ padding: 16px 14px calc(16px + var(--safe-bottom)); display: flex; flex-directio
 <input type="file" id="addonFileInput" accept=".pdf,image/*,video/*" style="display:none" onchange="handleAddonFile(event)" />
 
 <div class="sheet-backdrop" id="tariffSheet" onclick="if(event.target===this)closeSheets()">
-<div class="sheet"><div class="sheet-head"><div class="sheet-title">Выберите глубину разбора</div><button class="close-btn" onclick="closeSheets()">✕</button></div><div id="tariffOptionsList" style="display:flex;flex-direction:column;gap:8px;"></div></div>
+<div class="sheet"><div class="sheet-head"><div class="sheet-title" id="tariffSheetTitle">Выберите глубину разбора</div><button class="close-btn" onclick="closeSheets()">✕</button></div><div id="tariffOptionsList" style="display:flex;flex-direction:column;gap:8px;"></div></div>
 </div>
 
 <div class="sheet-backdrop" id="addonSheet" onclick="if(event.target===this)closeSheets()">
@@ -401,8 +408,19 @@ padding: 16px 14px calc(16px + var(--safe-bottom)); display: flex; flex-directio
 <div class="sheet">
 <div class="sheet-head"><div class="sheet-title">⚖️ Правовая информация и Публичная оферта</div><button class="close-btn" onclick="closeSheets()">✕</button></div>
 <div class="option-card"><div class="option-top"><span>1. Статус справочника и отказ от ответственности</span></div><div class="option-sub">Сервис «AI АвтоПодбор» является автоматизированным информационно-аналитическим справочником (ст. 779 ГК РФ) и не является сертифицированной СТО или субъектом оценочной деятельности (135-ФЗ). Справки носят ознакомительный характер. Решение о покупке авто и проведении проверки на СТО или у выездного специалиста Пользователь принимает самостоятельно.</div></div>
-<div class="option-card"><div class="option-top"><span>2. Расчёты, 54-ФЗ и ЗоЗПП</span></div><div class="option-sub">Пополнение основного счёта (от 300 ₽) — аванс по 54-ФЗ. Первыми расходуются живые рубли основного счёта, затем бонусный счёт. При расторжении договора по ЗоЗПП возвращается только неизрасходованный остаток основного счёта; бонусные баллы являются немонетарной скидкой и аннулируются. Для B2B нормы ЗоЗПП не применяются (ст. 2 ГК РФ).</div></div>
-<div class="option-card"><div class="option-top"><span>3. Партнёрская программа и запрет рекламы (38-ФЗ)</span></div><div class="option-sub">Партнёрское вознаграждение начисляется строго на бонусный баланс без вывода в рубли. Размещение ссылок в публичных Telegram-каналах, на YouTube и в соцсетях Meta* (*запрещена в РФ) запрещено; при нарушении Партнёр возмещает убытки в порядке регресса.</div></div>
+<div class="option-card"><div class="option-top"><span>2. Расчёты, 54-ФЗ и ЗоЗПП</span></div><div class="option-sub">Пополнение счёта собственных средств (от 300 ₽) — аванс по 54-ФЗ. Первыми расходуются собственные средства, затем бонусные. При расторжении договора по ЗоЗПП возвращается только неизрасходованный остаток собственных средств; бонусные баллы являются немонетарной скидкой и аннулируются. Для B2B нормы ЗоЗПП не применяются (ст. 2 ГК РФ).</div></div>
+<div class="option-card"><div class="option-top"><span>3. Партнёрская программа и запрет рекламы (38-ФЗ)</span></div><div class="option-sub">Партнёрское вознаграждение начисляется строго на бонусный баланс без вывода. Размещение ссылок в публичных Telegram-каналах, на YouTube и в соцсетях Meta* (*запрещена в РФ) запрещено; при нарушении Партнёр возмещает убытки в порядке регресса.</div></div>
+</div>
+</div>
+
+<div class="onboard-modal" id="lowBalanceModal" onclick="if(event.target===this)closeLowBalanceModal()">
+<div class="onboard-box">
+<div class="sheet-head"><div class="sheet-title">💳 Недостаточно средств</div><button class="close-btn" onclick="closeLowBalanceModal()">✕</button></div>
+<div id="lowBalanceText" style="font-size:13px;color:var(--text);line-height:1.5;"></div>
+<div style="display:flex;gap:8px;justify-content:flex-end;">
+<button class="btn-secondary" onclick="closeLowBalanceModal()">Закрыть</button>
+<button class="btn-primary" onclick="goToWalletFromModal()">Пополнить кошелёк</button>
+</div>
 </div>
 </div>
 
@@ -501,7 +519,6 @@ const DEMO_5D = {
       { id: 7, group_id: 'home', phase: 'ДОМА', type: 'standard', title: '7. Рынок, сезон и спрос', importance: 'Важно', importance_color: 'yellow', model_score: null, instance_score: 6, short_verdict: 'Живой рынок 415–445к; реализация 25–35 дн.', facts: new Array({ label: 'Выход', value: '425 000 ₽' }, { label: 'Срок', value: '25–35 дн.' }), simple_words: 'Решают чистый салон и отсутствие ошибок на панели.' },
       { id: 8, group_id: 'home', phase: 'ДОМА', type: 'standard', title: '8. Юр. чистота и сделка', importance: 'Критично', importance_color: 'red', model_score: null, instance_score: 7, short_verdict: 'Оригинал ПТС, 4+ владельца.', facts: new Array({ label: 'Оплата', value: 'Касса / безнал' }, { label: 'Риск', value: 'Комиссия салона' }), simple_words: 'Пробить залоги и ограничения до оплаты.' },
 
-
       { id: 9, group_id: 'home', phase: 'ДОМА', type: 'checklist', title: '9. Фильтр первого звонка', importance: 'Важно', importance_color: 'yellow', model_score: null, instance_score: 7, short_verdict: '4 вопроса продавцу до выезда.', checklist: new Array('1. Машина выкуплена или продаётся по комиссии?', '2. Какие окрасы по толщиномеру и есть ли шпаклёвка на стойках?', '3. Есть ли ошибки по роботу (AMT) и двигателю?', '4. Готовы ли отдать за 335–345 тыс. ₽ при выкупе сегодня?') },
       { id: 10, group_id: 'home', phase: 'ДОМА', type: 'standard', title: '10. Стоп-факторы и потери', importance: 'Критично', importance_color: 'red', model_score: null, instance_score: 6, short_verdict: 'Аварийный режим робота (-35к) или капиталка EP6 (-85к).', facts: new Array({ label: 'Риск КПП', value: '-35 000 ₽' }, { label: 'Риск ДВС', value: '-85 000 ₽' }), simple_words: 'При вылете робота в нейтраль сделка нецелесообразна.' },
       { id: 11, group_id: 'home', phase: 'ДОМА', type: 'standard', title: '11. Пробег и фильтры', importance: 'Важно', importance_color: 'yellow', model_score: null, instance_score: 6, short_verdict: '207 352 км — чуть выше фильтра «до 200 тыс. км».', facts: new Array({ label: 'Пробег', value: '207 352 км' }, { label: 'Записи', value: '22 в истории' }), simple_words: 'Честный пробег реализуется за счёт обслуженности.' },
@@ -531,6 +548,25 @@ let pendingAddonUpload = null;
 let expandedHistoryId = null;
 
 function getTotalBalance() { return state.realBalance + state.bonusBalance; }
+
+function showLowBalanceModal(needed, actionLabel) {
+  const total = getTotalBalance();
+  const miss = Math.max(0, needed - total);
+  document.getElementById('lowBalanceText').innerHTML =
+    'Для операции <b>«' + escapeHtml(actionLabel) + '»</b> требуется <b>' + needed + ' ₽</b>.<br>' +
+    'Ваш текущий баланс: <b>' + total + ' ₽</b> (Собственных: ' + state.realBalance + ' ₽, Бонусных: ' + state.bonusBalance + ' ₽).<br>' +
+    'Не хватает: <b style="color:var(--warn);">' + miss + ' ₽</b>.';
+  document.getElementById('lowBalanceModal').classList.add('open');
+}
+
+function closeLowBalanceModal() {
+  document.getElementById('lowBalanceModal').classList.remove('open');
+}
+
+function goToWalletFromModal() {
+  closeLowBalanceModal();
+  switchTab('wallet');
+}
 
 function chargeBalance(cost) {
   if (cost <= 0) return true;
@@ -701,10 +737,10 @@ function escapeHtml(str) {
   return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-function appendMsg(html, sender) {
+function appendMsg(html, sender, extraClass) {
   const box = document.getElementById('viewChat');
   const div = document.createElement('div');
-  div.className = 'msg ' + sender;
+  div.className = 'msg ' + sender + (extraClass ? ' ' + extraClass : '');
   div.innerHTML = html;
   box.appendChild(div);
   box.scrollTop = box.scrollHeight;
@@ -739,16 +775,16 @@ async function handleSend() {
   const input = document.getElementById('chatInput');
   const text = input.value.trim();
   if (!text) return;
-  input.value = '';
-  appendMsg(escapeHtml(text), 'user');
 
   if (state.chatMode === 'criteria') {
     const rawPrice = state.criteriaCount < 2 ? 0 : 59;
     const price = rawPrice > 0 && state.isPartner ? Math.round(rawPrice * 0.85) : rawPrice;
     if (!chargeBalance(price)) {
-      appendMsg('Недостаточно средств (' + price + ' ₽). Пополните кошелёк во вкладке «Кошелёк».', 'bot');
+      showLowBalanceModal(price, 'Подбор по критериям');
       return;
     }
+    input.value = '';
+    appendMsg(escapeHtml(text), 'user');
     state.criteriaCount += 1;
     if (price > 0 && state.isPartner) state.partnerLastActiveAt = Date.now();
     saveState();
@@ -757,11 +793,15 @@ async function handleSend() {
   }
 
   if (!URL_REGEX.test(text)) {
+    input.value = '';
+    appendMsg(escapeHtml(text), 'user');
     appendMsg('Это обычный текстовый вопрос — списание <b>0 ₽</b>. Чтобы запустить разбор по тарифу, вставьте ссылку с популярного автосайта.', 'bot');
     return;
   }
 
   if (isTrashLink(text)) {
+    input.value = '';
+    appendMsg(escapeHtml(text), 'user');
     appendMsg('Похоже, эта ссылка не относится к объявлению о продаже авто (соцсети, видео или поисковик). Виртуальные рубли не списаны (<b>0 ₽</b>). Вставьте ссылку с популярного автосайта.', 'bot');
     return;
   }
@@ -769,9 +809,12 @@ async function handleSend() {
   const tariff = TARIFFS[state.role][state.tariffIdx];
   const cost = getEffectivePrice(tariff);
   if (getTotalBalance() < cost) {
-    appendMsg('Недостаточно средств для тарифа «' + tariff.name + '» (' + cost + ' ₽). Нажмите «Кошелёк → ⚡ Тест: +1 000 ₽».', 'bot');
+    showLowBalanceModal(cost, tariff.name);
     return;
   }
+
+  input.value = '';
+  appendMsg(escapeHtml(text), 'user');
 
   let reportData = DEMO_5D[state.role];
   if (USE_BACKEND) {
@@ -801,17 +844,35 @@ async function handleSend() {
   renderAnalysisCard(record);
 }
 
-function upgradeRecord(id) {
+function openUpgradeSheet(id) {
+  toggleScaleSheet(false);
   const rec = state.history.find(x => x.id === id);
   if (!rec || rec.tariffIdx >= 2) return;
-  const nextT = TARIFFS[rec.role][rec.tariffIdx + 1];
+  const tiers = new Array('tier-silver', 'tier-emerald', 'tier-gold');
+  document.getElementById('tariffSheetTitle').textContent = 'Углубить разбор (зачёт ' + rec.paid + ' ₽)';
+  document.getElementById('tariffOptionsList').innerHTML = TARIFFS[rec.role].map((t, idx) => {
+    if (idx <= rec.tariffIdx) return '';
+    const targetPrice = state.isPartner ? Math.round(t.price * 0.85) : t.price;
+    const diff = Math.max(0, targetPrice - rec.paid);
+    return '<div class="option-card ' + tiers[idx] + '" onclick="upgradeRecord(' + rec.id + ', ' + idx + ')">' +
+      '<div class="option-top"><span>' + t.name + '</span><span>+' + diff + ' ₽</span></div>' +
+      '<div class="option-sub">' + t.desc + '</div></div>';
+  }).join('');
+  document.getElementById('tariffSheet').classList.add('open');
+}
+
+function upgradeRecord(id, targetIdx) {
+  closeSheets();
+  const rec = state.history.find(x => x.id === id);
+  if (!rec || targetIdx <= rec.tariffIdx || targetIdx > 2) return;
+  const nextT = TARIFFS[rec.role][targetIdx];
   const targetPrice = state.isPartner ? Math.round(nextT.price * 0.85) : nextT.price;
   const diff = Math.max(0, targetPrice - rec.paid);
   if (!chargeBalance(diff)) {
-    appendMsg('Для углубления не хватает ' + diff + ' ₽. Пополните баланс во вкладке «Кошелёк».', 'bot');
+    showLowBalanceModal(diff, 'Углубление до «' + nextT.name + '»');
     return;
   }
-  rec.tariffIdx += 1;
+  rec.tariffIdx = targetIdx;
   rec.paid = targetPrice;
   if (diff > 0 && state.isPartner) state.partnerLastActiveAt = Date.now();
   saveState();
@@ -845,6 +906,14 @@ function toggleGroupBox(headEl) {
   if (body) body.classList.toggle('collapsed');
 }
 
+function toggleReportCollapse(barEl) {
+  const card = barEl.closest('.report-card');
+  if (!card) return;
+  card.classList.toggle('collapsed');
+  const arrow = barEl.querySelector('.mini-arrow');
+  if (arrow) arrow.textContent = card.classList.contains('collapsed') ? '▼' : '▲';
+}
+
 function renderSingleCardItem(c, isB2B) {
   const impDot = getImpDot(c.importance_color);
   let scoreHtml = '';
@@ -873,6 +942,12 @@ function renderSingleCardItem(c, isB2B) {
 }
 
 function renderAnalysisCard(rec) {
+  document.querySelectorAll('#viewChat .report-card').forEach(el => {
+    el.classList.add('collapsed');
+    const ar = el.querySelector('.mini-arrow');
+    if (ar) ar.textContent = '▼';
+  });
+
   const t = TARIFFS[rec.role][rec.tariffIdx];
   const rep = rec.report || DEMO_5D[rec.role];
   const isB2B = rec.role === 'b2b';
@@ -895,10 +970,7 @@ function renderAnalysisCard(rec) {
 
   let upgradeHtml = '<div class="upgrade-bar">';
   if (rec.tariffIdx < 2 && !state.guestView) {
-    const nextT = TARIFFS[rec.role][rec.tariffIdx + 1];
-    const targetPrice = state.isPartner ? Math.round(nextT.price * 0.85) : nextT.price;
-    const diff = Math.max(0, targetPrice - rec.paid);
-    upgradeHtml += '<button class="btn-primary" onclick="upgradeRecord(' + rec.id + ')">Углубить до «' + nextT.name + '» (+' + diff + ' ₽ со 100% зачётом)</button>';
+    upgradeHtml += '<button class="btn-primary" onclick="openUpgradeSheet(' + rec.id + ')">⬆️ Углубить разбор (выбрать пакет со 100% зачётом)</button>';
   }
   if (!state.guestView) {
     upgradeHtml += '<button class="btn-secondary" onclick="openAddonSheet(' + rec.id + ')">➕ Отчёт истории / Обзор 360°</button>';
@@ -908,17 +980,24 @@ function renderAnalysisCard(rec) {
   const midDisclaimerHtml = '<div class="mid-disclaimer">ℹ️ Справка сформирована автоматически по данным объявления в ознакомительных целях (ст. 779 ГК РФ). Сервис не является сертифицированной СТО или субъектом оценочной деятельности (135-ФЗ). Решение о покупке и очной проверке перед сделкой вы принимаете самостоятельно.</div>';
 
   const vb = rep.verdict_badge;
+  const vbDot = getScoreMeta(vb.score).dot;
+  const miniBarHtml = '<div class="report-mini-bar" onclick="toggleReportCollapse(this)">' +
+    '<span>' + escapeHtml(rep.car_title) + ' • ' + escapeHtml(rep.car_price) + '</span>' +
+    '<span>' + vbDot + ' ' + vb.score + '/10 <span class="mini-arrow">▲</span></span></div>';
+
   const favHtml = state.guestView ? '' : '<button class="fav-btn" onclick="toggleFav(' + rec.id + ', this)">' + (rec.fav ? '★ В избранном' : '☆ В избранное') + '</button>';
-  const html = '<div class="card-head"><div class="card-title">' + escapeHtml(rep.car_title) + ' • ' + escapeHtml(rep.car_price) +
+  const fullBodyHtml = '<div class="report-full-body">' +
+    '<div class="card-head"><div class="card-title">' + escapeHtml(rep.car_title) + ' • ' + escapeHtml(rep.car_price) +
     '<br><span style="font-size:11px;color:var(--muted);font-weight:400;">' + t.name + '</span></div>' + favHtml + '</div>' +
     '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">' + escapeHtml(rep.car_subtitle) + '</div>' +
-    '<div class="verdict-badge ' + vb.color + '">' + getScoreMeta(vb.score).dot + ' ' + escapeHtml(vb.status) + ' (' + vb.score + '/10)</div>' +
+    '<div class="verdict-badge ' + vb.color + '">' + vbDot + ' ' + escapeHtml(vb.status) + ' (' + vb.score + '/10)</div>' +
     '<div class="summary-grid"><div class="summary-box"><b>Плюсы:</b> ' + escapeHtml(rep.summary.pros) + '</div>' +
     '<div class="summary-box"><b>Риски:</b> ' + escapeHtml(rep.summary.risks) + '</div>' +
     '<div class="summary-box"><b>Условие:</b> ' + escapeHtml(rep.summary.condition) + '</div></div>' +
     midDisclaimerHtml + pairBtns + groupsHtml + upgradeHtml +
-    '<button class="legal-btn" onclick="openDocsSheet()">⚖️ Правовая информация и условия оферты</button>';
-  appendMsg(html, 'bot');
+    '<button class="legal-btn" onclick="openDocsSheet()">⚖️ Правовая информация и условия оферты</button></div>';
+
+  appendMsg(miniBarHtml + fullBodyHtml, 'bot', 'report-card');
 }
 
 function exportPdfCard(tariffIdx) {
@@ -967,6 +1046,7 @@ function toggleScaleSheet(force) {
 function openTariffSheet() {
   toggleScaleSheet(false);
   const tiers = new Array('tier-silver', 'tier-emerald', 'tier-gold');
+  document.getElementById('tariffSheetTitle').textContent = 'Выберите глубину разбора';
   document.getElementById('tariffOptionsList').innerHTML = TARIFFS[state.role].map((t, idx) => {
     const price = getEffectivePrice(t);
     const sel = idx === state.tariffIdx ? ' selected' : '';
@@ -1010,7 +1090,6 @@ function toggleDemoPartner() {
   saveState();
   alert(state.isPartner ? 'Тестовый режим партнёра ВКЛЮЧЁН: скидка 15% применена ко всем тарифам и модулям.' : 'Тестовый режим партнёра ВЫКЛЮЧЕН.');
 }
-
 function openAddonSheet(recId) {
   toggleScaleSheet(false);
   const rec = state.history.find(x => x.id === recId);
@@ -1037,7 +1116,7 @@ function orderAddon(recId, el) {
   const title = kind === 'video360' ? 'Обзор 360° по видео' : 'Отчёт об истории владения (PDF)';
   closeSheets();
   if (getTotalBalance() < price) {
-    appendMsg('Недостаточно средств для «' + title + '» (' + price + ' ₽). Пополните баланс во вкладке «Кошелёк».', 'bot');
+    showLowBalanceModal(price, title);
     return;
   }
   pendingAddonUpload = { recId: recId, kind: kind, price: price, title: title };
@@ -1131,11 +1210,11 @@ function recalcCashback() {
   if (val < 300) { info.textContent = 'Минимальная сумма пополнения через ЮKassa — 300 ₽'; return; }
   const d = calcTopupDetails(val);
   if (d.refBonus > 0) {
-    info.textContent = 'На бонусный счёт: +' + d.gridBonus + ' ₽ (' + d.pct + '%) + 50 ₽ по приглашению = +' + d.totalBonus + ' ₽';
+    info.textContent = 'Бонусных средств: +' + d.gridBonus + ' ₽ (' + d.pct + '%) + 50 ₽ по приглашению = +' + d.totalBonus + ' ₽';
   } else if (d.gridBonus > 0) {
-    info.textContent = 'На бонусный счёт: +' + d.gridBonus + ' ₽ (' + d.pct + '%)';
+    info.textContent = 'Бонусных средств: +' + d.gridBonus + ' ₽ (' + d.pct + '%)';
   } else {
-    info.textContent = 'На бонусный счёт: 0 ₽ (бонусы начисляются от 500 ₽)';
+    info.textContent = 'Бонусных средств: 0 ₽ (бонусы начисляются от 500 ₽)';
   }
 }
 
@@ -1148,7 +1227,7 @@ function processTopup() {
   if (d.refBonus > 0) state.refFirstTopupDone = true;
   saveState();
   recalcCashback();
-  alert('ЮKassa (чек 54-ФЗ): основной счёт +' + val + ' ₽, бонусный счёт +' + d.totalBonus + ' ₽');
+  alert('ЮKassa (чек 54-ФЗ): собственных +' + val + ' ₽, бонусных +' + d.totalBonus + ' ₽');
 }
 
 function quickTestTopup(amount) {
@@ -1157,7 +1236,7 @@ function quickTestTopup(amount) {
   state.bonusBalance += d.totalBonus;
   if (d.refBonus > 0) state.refFirstTopupDone = true;
   saveState();
-  alert('Тестовое пополнение: основной +' + amount + ' ₽, бонусный +' + d.totalBonus + ' ₽');
+  alert('Тестовое пополнение: собственных +' + amount + ' ₽, бонусных +' + d.totalBonus + ' ₽');
 }
 
 function toggleHistoryDash(id) { expandedHistoryId = expandedHistoryId === id ? null : id; renderHistory(); }
