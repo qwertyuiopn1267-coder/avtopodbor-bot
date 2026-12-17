@@ -7,7 +7,7 @@
 <script>
 (function() {
 var s = document.createElement('script');
-s.src = ['https:/', 'telegram.org', 'js', 'telegram-web-app.js'].join('/');
+s.src = new Array('https:/', 'telegram.org', 'js', 'telegram-web-app.js').join('/');
 document.head.appendChild(s);
 })();
 </script>
@@ -38,37 +38,19 @@ body.role-b2b {
 }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body {
-height: 100%;
-background: var(--bg-main);
-color: var(--text);
+height: 100%; background: var(--bg-main); color: var(--text);
 font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-font-size: 14px;
-line-height: 1.4;
-overflow: hidden;
+font-size: 14px; line-height: 1.4; overflow: hidden;
 }
-.app {
-display: flex;
-flex-direction: column;
-height: 100%;
-padding-top: var(--safe-top);
-padding-bottom: var(--safe-bottom);
-}
+.app { display: flex; flex-direction: column; height: 100%; padding-top: var(--safe-top); padding-bottom: var(--safe-bottom); }
 .header {
-display: flex;
-align-items: center;
-justify-content: space-between;
-gap: 8px;
-padding: 10px 12px;
-background: var(--bg-card);
-border-bottom: 1px solid var(--border);
-flex-shrink: 0;
+display: flex; align-items: center; justify-content: space-between; gap: 8px;
+padding: 10px 12px; background: var(--bg-card); border-bottom: 1px solid var(--border); flex-shrink: 0;
 }
 .user-box { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
 .avatar {
-width: 34px; height: 34px; border-radius: 50%;
-background: var(--accent-soft); color: var(--accent-text);
-display: flex; align-items: center; justify-content: center;
-font-weight: 700; flex-shrink: 0; border: 1px solid var(--accent);
+width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text);
+display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; border: 1px solid var(--accent);
 }
 .user-meta { min-width: 0; }
 .user-name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -77,18 +59,15 @@ font-weight: 700; flex-shrink: 0; border: 1px solid var(--accent);
 .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .pill-btn {
 padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 600;
-border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-text);
-cursor: pointer; white-space: nowrap;
+border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-text); cursor: pointer; white-space: nowrap;
 }
 .balance-pill {
 padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 700;
-background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border);
-cursor: pointer; white-space: nowrap;
+background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border); cursor: pointer; white-space: nowrap;
 }
 .guest-banner {
 display: none; padding: 8px 12px; background: var(--accent-soft);
-border-bottom: 1px solid var(--accent); font-size: 12px;
-align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+border-bottom: 1px solid var(--accent); font-size: 12px; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
 }
 .guest-banner.open { display: flex; }
 .mode-switch {
@@ -97,8 +76,7 @@ background: var(--bg-main); border-bottom: 1px solid var(--border); flex-shrink:
 }
 .mode-btn {
 padding: 8px; border-radius: 10px; border: 1px solid var(--border);
-background: var(--bg-card); color: var(--muted); font-weight: 600;
-font-size: 13px; cursor: pointer; text-align: center;
+background: var(--bg-card); color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer; text-align: center;
 }
 .mode-btn.active { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent); }
 .criteria-drawer {
@@ -111,6 +89,7 @@ background: var(--bg-card); border-bottom: 1px solid var(--border); flex-shrink:
 height: 36px; border-radius: 8px; border: 1px solid var(--border);
 background: var(--bg-main); color: var(--text); padding: 0 8px; font-size: 12px; outline: none; width: 100%;
 }
+
 .main-view { flex: 1; overflow-y: auto; padding: 12px; display: none; flex-direction: column; gap: 12px; }
 .main-view.active { display: flex; }
 .msg {
@@ -350,6 +329,7 @@ padding: 16px 14px calc(16px + var(--safe-bottom)); display: flex; flex-directio
 <button class="btn-secondary" style="flex:1" onclick="resetDemoState()">🔄 Сброс</button>
 </div>
 </main>
+
 <div class="composer" id="composerBar">
 <div class="scale-popover" id="scalePopover">
 <div class="sheet-head">
@@ -389,6 +369,7 @@ padding: 16px 14px calc(16px + var(--safe-bottom)); display: flex; flex-directio
 </div>
 
 <input type="file" id="addonFileInput" accept=".pdf,image/*,video/*" style="display:none" onchange="handleAddonFile(event)" />
+
 <div class="sheet-backdrop" id="tariffSheet" onclick="if(event.target===this)closeSheets()">
 <div class="sheet"><div class="sheet-head"><div class="sheet-title">Выберите глубину разбора</div><button class="close-btn" onclick="closeSheets()">✕</button></div><div id="tariffOptionsList" style="display:flex;flex-direction:column;gap:8px;"></div></div>
 </div>
@@ -428,6 +409,7 @@ padding: 16px 14px calc(16px + var(--safe-bottom)); display: flex; flex-directio
 <div class="onboard-modal" id="onboardModal">
 <div class="onboard-box"><div class="sheet-head"><div class="sheet-title" id="onboardStepTitle">Шаг 1 из 3 • AI АвтоПодбор</div><button class="close-btn" onclick="confirmSkipOnboarding()">✕</button></div><div id="onboardBody" style="font-size:13px;color:var(--text);"></div><div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn-secondary" onclick="confirmSkipOnboarding()">Пропустить</button><button class="btn-primary" id="onboardNextBtn" onclick="nextOnboardingStep()">Далее</button></div></div>
 </div>
+
 <script>
 const USE_BACKEND = false;
 const API_BASE = new Array('', 'api', 'v1').join('/');
@@ -450,6 +432,7 @@ const TARIFFS = {
     { id: 'b2b_3', depth: '17/17', name: 'Выкуп 17/17 (3 фазы)', price: 359, isBase: false, pdf: true, ids: new Array(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17), desc: '[ДОМА] / [В ПОЛЕ] / [ПРОДАЖА] + 1-й отчёт истории 0 ₽ (далее 84 ₽).' }
   )
 };
+
 const DEMO_5D = {
   b2c: {
     mode: 'b2c',
@@ -517,6 +500,7 @@ const DEMO_5D = {
       { id: 6, group_id: 'home', phase: 'ДОМА', type: 'standard', title: '6. Смета ППП и логистики', importance: 'Критично', importance_color: 'red', model_score: null, instance_score: 6, short_verdict: 'Вилка ППП: 18 000 ₽ (свой бокс) / 32 000 ₽ (сервис).', facts: new Array({ label: 'Перегон + ТО', value: '8 000 ₽' }, { label: 'Детейлинг/ЛКП', value: '10–24 тыс. ₽' }), simple_words: 'Мойка подкапотки, химчистка ткани, полировка фар.' },
       { id: 7, group_id: 'home', phase: 'ДОМА', type: 'standard', title: '7. Рынок, сезон и спрос', importance: 'Важно', importance_color: 'yellow', model_score: null, instance_score: 6, short_verdict: 'Живой рынок 415–445к; реализация 25–35 дн.', facts: new Array({ label: 'Выход', value: '425 000 ₽' }, { label: 'Срок', value: '25–35 дн.' }), simple_words: 'Решают чистый салон и отсутствие ошибок на панели.' },
       { id: 8, group_id: 'home', phase: 'ДОМА', type: 'standard', title: '8. Юр. чистота и сделка', importance: 'Критично', importance_color: 'red', model_score: null, instance_score: 7, short_verdict: 'Оригинал ПТС, 4+ владельца.', facts: new Array({ label: 'Оплата', value: 'Касса / безнал' }, { label: 'Риск', value: 'Комиссия салона' }), simple_words: 'Пробить залоги и ограничения до оплаты.' },
+
 
       { id: 9, group_id: 'home', phase: 'ДОМА', type: 'checklist', title: '9. Фильтр первого звонка', importance: 'Важно', importance_color: 'yellow', model_score: null, instance_score: 7, short_verdict: '4 вопроса продавцу до выезда.', checklist: new Array('1. Машина выкуплена или продаётся по комиссии?', '2. Какие окрасы по толщиномеру и есть ли шпаклёвка на стойках?', '3. Есть ли ошибки по роботу (AMT) и двигателю?', '4. Готовы ли отдать за 335–345 тыс. ₽ при выкупе сегодня?') },
       { id: 10, group_id: 'home', phase: 'ДОМА', type: 'standard', title: '10. Стоп-факторы и потери', importance: 'Критично', importance_color: 'red', model_score: null, instance_score: 6, short_verdict: 'Аварийный режим робота (-35к) или капиталка EP6 (-85к).', facts: new Array({ label: 'Риск КПП', value: '-35 000 ₽' }, { label: 'Риск ДВС', value: '-85 000 ₽' }), simple_words: 'При вылете робота в нейтраль сделка нецелесообразна.' },
@@ -704,6 +688,7 @@ function switchTab(tab) {
   });
   document.getElementById('composerBar').style.display = tab === 'chat' ? 'block' : 'none';
 }
+
 async function apiCall(path, body) {
   const headers = { 'Content-Type': 'application/json' };
   if (tg && tg.initData) headers['X-Telegram-Init-Data'] = tg.initData;
